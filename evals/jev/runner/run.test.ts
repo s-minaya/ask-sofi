@@ -115,6 +115,22 @@ describe('main: --live (pasarela simulada)', () => {
     expect(text()).not.toContain(API_KEY)
   })
 
+  it('con --model pide ese modelo y el informe lo registra', async () => {
+    const received = gateway()
+    const { fake, written } = io()
+
+    await main(
+      [...LIVE, '--model', 'typesafe-ai/jev-1.16.0'],
+      { AI_GATEWAY_API_KEY: API_KEY },
+      fake,
+    )
+
+    expect(received[0].body.model).toBe('typesafe-ai/jev-1.16.0')
+    expect(JSON.parse(written[0].content).requestedModel).toBe(
+      'typesafe-ai/jev-1.16.0',
+    )
+  })
+
   it('si se detiene por un 402, escribe el informe parcial y termina con error', async () => {
     gateway(() => HttpResponse.json({ error: {} }, { status: 402 }))
     const { fake, written, text } = io()

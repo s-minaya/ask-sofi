@@ -8,6 +8,8 @@ export type RunMode =
       apiKey: string
       limits: { maxRequests: number; maxCostUsd: number }
       label: string
+      // Sin `--model` se pide el alias del adaptador.
+      model?: string
     }
 
 const ARMS: readonly Arm[] = ['english', 'spanish']
@@ -19,7 +21,11 @@ const VALUE_FLAGS = new Set([
   '--max-requests',
   '--max-cost-usd',
   '--label',
+  '--model',
 ])
+// El alias o un ID versionado (006-plan §5.1). Una regla de formato y no una
+// lista de versiones, para no tocar el código con cada versión nueva.
+const JEV_MODEL_ID = /^typesafe-ai\/jev(-\d+\.\d+\.\d+)?$/
 
 function positive(name: string, raw: string | undefined): number {
   const value = Number(raw)
@@ -65,6 +71,12 @@ export function parseArguments(
   if (only !== undefined && only !== 'canary')
     throw new Error('--only admite canary.')
 
+  const model = values.get('--model')
+  if (model !== undefined && !JEV_MODEL_ID.test(model))
+    throw new Error(
+      '--model admite typesafe-ai/jev o typesafe-ai/jev-X.Y.Z (por ejemplo, typesafe-ai/jev-1.16.0).',
+    )
+
   const plan: PlanConfig = {
     arms,
     repetitions,
@@ -87,6 +99,7 @@ export function parseArguments(
     plan,
     apiKey,
     label,
+    ...(model === undefined ? {} : { model }),
     limits: {
       maxRequests: positive('--max-requests', values.get('--max-requests')),
       maxCostUsd: positive('--max-cost-usd', values.get('--max-cost-usd')),

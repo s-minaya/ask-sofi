@@ -37,7 +37,7 @@ const requestOf = (
   readings: profile === undefined ? { ...text } : { ...text, profile },
 })
 
-const provider = (options: { timeoutMs?: number } = {}) =>
+const provider = (options: { timeoutMs?: number; model?: string } = {}) =>
   createJevDecisionProvider({
     apiKey: API_KEY,
     readings: { mode: 'when-needed', policy: TEST_POLICY_CONFIG },
@@ -717,6 +717,40 @@ describe('createJevDecisionProvider', () => {
         respondedModel: 'typesafe-ai/jev',
         instructionVersion: INSTRUCTION_VERSION,
       })
+    })
+
+    it('con un modelo configurado (E8) lo pide y lo declara como alias pedido', async () => {
+      const received = gateway(({ body }) =>
+        HttpResponse.json({
+          model: 'typesafe-ai/jev-1.16.0',
+          answers: answersFor(body.questions, {}),
+        }),
+      )
+
+      const reply = okReply(
+        await provider({ model: 'typesafe-ai/jev-1.16.0' }).evaluate(
+          requestOf(),
+        ),
+      )
+
+      expect(received[0].body.model).toBe('typesafe-ai/jev-1.16.0')
+      expect(reply.provenance.alias).toBe('typesafe-ai/jev-1.16.0')
+      expect(reply.provenance.respondedModel).toBe('typesafe-ai/jev-1.16.0')
+    })
+
+    it('con un modelo configurado y expediente, A y B piden ese modelo', async () => {
+      const received = gateway()
+
+      await createJevDecisionProvider({
+        apiKey: API_KEY,
+        readings: { mode: 'always' },
+        model: 'typesafe-ai/jev-1.16.0',
+      }).evaluate(requestOf(PROFILE))
+
+      expect(received.map(({ body }) => body.model)).toEqual([
+        'typesafe-ai/jev-1.16.0',
+        'typesafe-ai/jev-1.16.0',
+      ])
     })
 
     it('no inventa una versión observada', async () => {

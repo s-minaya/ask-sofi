@@ -185,6 +185,7 @@ Solo se envían datos sintéticos de `evals/jev/fixtures/`. La revisión jurídi
 - E2–E6 usan el **inglés de referencia** de E1 (decisión 7). Así miden Jev sin el ruido del traductor y pueden ejecutarse antes de elegirlo. La cadena completa se mide al final (§5.4).
 - Seguridad, suficiencia y lecturas viajan en la misma petición A, así que una **ejecución base** sobre E1 alimenta E2, E3 y E6: son tres análisis de los mismos datos.
 - Las cifras de los criterios son reglas de decisión provisionales sobre un conjunto pequeño, no pruebas de fiabilidad (`011`).
+- **Opción `--model <id>`** (aprobada el 2026-12-18, para E8): el runner acepta el alias o un ID versionado con la forma `typesafe-ai/jev` o `typesafe-ai/jev-X.Y.Z` y rechaza cualquier otro. Se usa una regla de formato y no una lista cerrada para no tocar el código con cada versión nueva. El adaptador recibe un `model` opcional en su configuración, con `JEV_MODEL` por defecto. La composición de producción no lo pasa, así que la app no cambia. La procedencia y el informe registran el modelo pedido. La estimación sigue a 0,042 $ por millón: para versiones más baratas sobreestima, y el tope cuenta con el coste informado por la pasarela.
 
 ### 5.2 Experimentos de Jev
 
@@ -685,7 +686,8 @@ La estimación del runner (4 caracteres por token, a 0,042 $ por millón) dio 0,
 **Pendiente para cerrar T021:**
 
 - Repetir otro día con los mismos casos y comparar.
-- Comportamiento de un ID versionado y si el endpoint admite `criteria`: el runner pide siempre el alias (`JEV_MODEL`) y no puede probarlos. Falta decidir cómo hacerlo.
+- Comportamiento de un ID versionado: con la opción `--model` (§5.1), una sola petición con `typesafe-ai/jev-1.16.0` y `--max-requests 1`, porque el runner no se detiene ante un 404.
+- `criteria` **no se prueba** (decisión de la autora, 2026-12-18): probarlo obligaría a cambiar cómo el adaptador construye las preguntas, y los criterios ya viajan dentro de `instructions` con las 15 respuestas recibidas. No cambia el diseño.
 
 ## 9. Decisiones aprobadas (2026-10-16)
 

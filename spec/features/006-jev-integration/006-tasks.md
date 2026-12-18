@@ -101,7 +101,12 @@ No son tareas del agente. El bloque C no puede empezar hasta que estén completa
 
 Cada tarea necesita G2. Solo datos sintéticos.
 
-- [ ] **T021** — E8: primera llamada real. 1–3 casos canarios, repetir otro día. Registrar: alias pedido, modelo respondido, `observedVersion` o su ausencia, comportamiento del ID versionado. Actualizar `jev.md` §1/§3.5. Tope: 0,05 $. _Día 1 hecho (2026-12-18, `006-plan.md` §8.5): 3 peticiones, 0,000236 $. Faltan el día 2, el ID versionado y `criteria`._
+- [x] **T021a** — RED de la opción `--model` (`006-plan.md` §5.1). No necesita G2: todo con la pasarela simulada.
+  - `parseArguments` acepta `typesafe-ai/jev` y `typesafe-ai/jev-1.16.0`, y rechaza otros valores (otro proveedor, versión incompleta, texto libre).
+  - El adaptador envía en el cuerpo el `model` configurado y lo registra como alias pedido en la procedencia; sin `model`, sigue enviando `JEV_MODEL`.
+  - `runLive` registra en el informe el modelo pedido (`requestedModel`).
+- [x] **T021b** — GREEN: implementación mínima de T021a en `arguments.ts`, `live.ts`, `run.ts` y `jevDecisionProvider.ts`. La composición de producción no cambia. Formato, lint, typecheck y tests. _Completa (2026-12-18): RED con 5 fallos por la razón esperada; GREEN con 141/141 en el adaptador y el runner; `eslint .`, `tsc --noEmit`, `prettier --check .` y `build` sin errores. En la suite completa fallaron 2 pruebas ajenas a esta tarea: `serverBoundary` (`.env.example` modificado por accidente fuera de la tarea; restaurado, 11/11) y `MotionSync` (tiempo límite ya diagnosticado en `008-verification.md` §34.2)._
+- [ ] **T021** — E8: primera llamada real. 1–3 casos canarios, repetir otro día. Registrar: alias pedido, modelo respondido, `observedVersion` o su ausencia, comportamiento del ID versionado. Actualizar `jev.md` §1/§3.5. Tope: 0,05 $. _Día 1 hecho (2026-12-18, `006-plan.md` §8.5): 3 peticiones, 0,000236 $. Faltan el día 2 y el ID versionado (tras T021a–T021b); `criteria` no se prueba (§8.5)._
 - [ ] **T022** — Ejecución base (E2, E3, E6): E1 sin expediente, tres repeticiones, brazos inglés de referencia y español original.
   - E2: bien formado ≥ 99 %, 0 rechazos en no violentos, mediana SD ≤ 0,05, `communicableAt` separa ≥ 80 %/≥ 80 % en ≥ 8/10 señales. Una reescritura permitida. Tope: 0,25 $.
   - E3: ≥ 80 % de pares mejoran con contexto; mensajes explícitos no caen bajo `insufficientBelow`. Tope: 0,05 $ (variante).

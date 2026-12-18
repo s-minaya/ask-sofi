@@ -45,6 +45,8 @@ export type ReadingsGate =
 export type JevProviderConfig = {
   apiKey: string
   readings: ReadingsGate
+  // Solo para E8: pedir un ID versionado. La app no lo pasa y usa el alias.
+  model?: string
   fetch?: typeof fetch
   timeoutMs?: number
 }
@@ -160,9 +162,10 @@ function bodyOf(
   questions: JevQuestion[],
   state: Record<string, unknown>,
   withProfile: boolean,
+  model: string,
 ): GatewayBody {
   return {
-    model: JEV_MODEL,
+    model,
     input: JSON.stringify(state),
     questions: questions.map((question) => ({
       type: 'predicate',
@@ -181,7 +184,10 @@ function bodyOf(
 // existe solo con expediente, y solo se envía si el resultado depende de ella:
 // el máximo es, por tanto, un tope. Pura: el runner de evaluación cuenta con
 // ella peticiones y tokens sin llamar a nadie.
-export function gatewayBodies(request: DecisionRequest): {
+export function gatewayBodies(
+  request: DecisionRequest,
+  model: string = JEV_MODEL,
+): {
   first: GatewayBody
   readings?: GatewayBody
 } {
@@ -194,14 +200,21 @@ export function gatewayBodies(request: DecisionRequest): {
         [...ASSESSMENT_QUESTIONS, ...READING_QUESTIONS],
         stateOf(request.assessment),
         false,
+        model,
       ),
     }
   return {
-    first: bodyOf(ASSESSMENT_QUESTIONS, stateOf(request.assessment), false),
+    first: bodyOf(
+      ASSESSMENT_QUESTIONS,
+      stateOf(request.assessment),
+      false,
+      model,
+    ),
     readings: bodyOf(
       READING_QUESTIONS,
       stateOf(request.readings, profile),
       true,
+      model,
     ),
   }
 }
@@ -210,12 +223,15 @@ export function gatewayBodies(request: DecisionRequest): {
 // contribuyen al análisis lo observaron y coinciden. Si una no lo informa o
 // difieren, no se atribuye el análisis entero a ninguno. La versión no se observa
 // a través de la pasarela (jev.md §1), así que nunca se declara.
-function provenanceOf(models: (string | undefined)[]): ProviderProvenance {
+function provenanceOf(
+  requestedModel: string,
+  models: (string | undefined)[],
+): ProviderProvenance {
   const [first] = models
   const agreed = first !== undefined && models.every((model) => model === first)
   return {
     id: 'jev',
-    alias: JEV_MODEL,
+    alias: requestedModel,
     ...(agreed ? { respondedModel: first } : {}),
     instructionVersion: INSTRUCTION_VERSION,
   }
@@ -226,6 +242,7 @@ export function createJevDecisionProvider(
 ): DecisionProvider {
   const send = config.fetch ?? fetch
   const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  const requestedModel = config.model ?? JEV_MODEL
 
   async function ask(body: GatewayBody): Promise<Asked> {
     const signal = AbortSignal.timeout(timeoutMs)
@@ -272,7 +289,7 @@ export function createJevDecisionProvider(
 
   return {
     async evaluate(request: DecisionRequest): Promise<DecisionReply> {
-      const bodies = gatewayBodies(request)
+      const bodies = gatewayBodies(request, requestedModel)
       const withProfile = bodies.readings !== undefined
 
       const first = await ask(bodies.first)
@@ -283,7 +300,7 @@ export function createJevDecisionProvider(
         ({
           ok: true,
           payload,
-          provenance: provenanceOf([first.model, ...models]),
+          provenance: provenanceOf(requestedModel, [first.model, ...models]),
         }) satisfies DecisionReply
 
       if (first.answers === null) return reply(null)

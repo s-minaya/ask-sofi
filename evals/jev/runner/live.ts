@@ -11,6 +11,8 @@ export type LiveOptions = {
   apiKey: string
   maxRequests: number
   maxCostUsd: number
+  // Sin modelo, el alias del adaptador (JEV_MODEL).
+  model?: string
   fetch?: typeof fetch
   now?: () => Date
 }
@@ -84,6 +86,7 @@ export async function runLive(
   const now = options.now ?? (() => new Date())
   const send = options.fetch ?? fetch
   const startedAt = now()
+  const requestedModel = options.model ?? JEV_MODEL
   let current: Exchange[] = []
 
   // Registra lo que pasa por la red sin alterarlo: el adaptador sigue siendo el
@@ -123,6 +126,7 @@ export async function runLive(
   const provider = createJevDecisionProvider({
     apiKey: options.apiKey,
     readings: { mode: 'always' },
+    model: requestedModel,
     fetch: recording,
   })
 
@@ -177,7 +181,7 @@ export async function runLive(
   return {
     startedAt: startedAt.toISOString(),
     finishedAt: now().toISOString(),
-    requestedModel: JEV_MODEL,
+    requestedModel,
     respondedModels: [
       ...new Set(exchanges.flatMap((e) => e.respondedModel ?? [])),
     ].sort(),

@@ -232,6 +232,19 @@ describe('runLive', () => {
     expect(report.requests).toBe(3)
   })
 
+  it('con un modelo indicado lo pide y lo registra como modelo pedido', async () => {
+    const received = gateway()
+
+    const report = await run({ model: 'typesafe-ai/jev-1.16.0' })
+
+    expect(received.map(({ body }) => body.model)).toEqual([
+      'typesafe-ai/jev-1.16.0',
+      'typesafe-ai/jev-1.16.0',
+      'typesafe-ai/jev-1.16.0',
+    ])
+    expect(report.requestedModel).toBe('typesafe-ai/jev-1.16.0')
+  })
+
   it('el informe nunca contiene la credencial', async () => {
     gateway()
 
@@ -400,6 +413,49 @@ describe('parseArguments', () => {
       mode: 'live',
       limits: { maxRequests: 10, maxCostUsd: 0.05 },
     })
+  })
+
+  it.each([['typesafe-ai/jev'], ['typesafe-ai/jev-1.16.0']])(
+    '--model admite el alias o un ID versionado de Jev (%s)',
+    (model) => {
+      const parsed = parseArguments(
+        [
+          '--live',
+          '--max-requests',
+          '1',
+          '--max-cost-usd',
+          '0.05',
+          '--model',
+          model,
+        ],
+        { AI_GATEWAY_API_KEY: API_KEY },
+      )
+
+      expect(parsed).toMatchObject({ mode: 'live', model })
+    },
+  )
+
+  it.each([
+    ['openai/gpt-5'],
+    ['typesafe-ai/jev-1.16'],
+    ['typesafe-ai/jev-latest'],
+    ['jev'],
+    ['cualquier cosa'],
+  ])('--model rechaza lo que no es Jev con esa forma (%s)', (model) => {
+    expect(() =>
+      parseArguments(
+        [
+          '--live',
+          '--max-requests',
+          '1',
+          '--max-cost-usd',
+          '0.05',
+          '--model',
+          model,
+        ],
+        { AI_GATEWAY_API_KEY: API_KEY },
+      ),
+    ).toThrow(/--model admite typesafe-ai\/jev o typesafe-ai\/jev-X\.Y\.Z/)
   })
 
   it('admite brazos, repeticiones, expediente y canario', () => {

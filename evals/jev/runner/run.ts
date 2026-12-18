@@ -72,6 +72,7 @@ export async function main(
     apiKey: mode.apiKey,
     maxRequests: mode.limits.maxRequests,
     maxCostUsd: mode.limits.maxCostUsd,
+    ...(mode.model === undefined ? {} : { model: mode.model }),
   })
   const stamp = report.startedAt.replaceAll(':', '-')
   io.write(
