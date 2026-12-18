@@ -536,6 +536,28 @@ Aprobado por la autora sobre la ficha 4.13 del Lab (evidencia: `008-verification
 - **Comportamiento conocido, aceptado:** con el texto al 200 % y por debajo de 530 px, el selector se parte en opciones apiladas de ancho desigual por el ajuste propio de `SegmentedControl`; todas se leen enteras (`008-verification.md` §43.2).
 - **Producción (T089–T090):** para que el tema pueda quedarse junto al logo, el grupo de controles de `SiteHeader` deja de ser una caja (`display: contents`) y las piezas pasan a la secuencia que envuelve. Las medidas se repiten sobre `SiteHeader` real. La maqueta del Lab está en `src/design-lab/sections/MotionControlMocks.tsx`.
 
+### 11.10 Método de T072: composición (2026-12-18, antes de la pausa)
+
+Aprobado por la autora antes de empezar T072. La tarea quedó sin empezar al pausar la feature (`008-tasks.md`, Status). Las observaciones son las de spec §11. Su detalle está en el informe de consistencia artística del 2026-10-21 (H1, H4, H5, H11 y desbordamientos; `asset-provenance.md`, referencias).
+
+1. **Contenedores:** cada observación se reproduce en el contenedor donde irá el recurso según la spec vigente, y también en el de la auditoría si no coincide. Lo que solo se vea en un contenedor que el recurso no usará consta como «descartada para producción». La correspondencia de partida, revisada en código y documentos:
+
+   | Observación | Contenedor de la auditoría | Contenedor según la spec vigente |
+   |---|---|---|
+   | H1: contorno de `memory-wipe` en oscuro | `SofiStage` y `ProfileSheet` | Sin decidir: «Borrar todos mis datos» es interfaz de `009` (roadmap §12) |
+   | H5: base que se levanta (`eureka`, `error`, `memory-wipe`) | `SofiStage` ancho | `eureka`, ninguno en producción; `error`, `ErrorScreen` (busto); `memory-wipe`, sin decidir |
+   | H11: base de `sofing` | `SofiStage` ancho | `ProcessingScreen` (`SofiStage`) |
+   | H4: cara de `are-u-still-here` | `SofiStage` estrecho | Las ubicaciones de AV6 (spec §5; Lab 4.7, 4.8 y 4.9) |
+   | Zzz y «!» | `SofiStage` | Las ubicaciones de AV6 |
+   | Marcas de `error` | `ErrorScreen` | `ErrorScreen` |
+   | Sello de `favoriting` | `SofiStage` | Sin decidir: favoritos es `009` |
+
+2. **Pendiente de aprobar.** Recursos sin pantalla (`memory-wipe` y el sello de `favoriting`). La propuesta inicial los probaba en `SofiStage` y `ProfileSheet`. Al revisarla salió que ninguno de los dos irá en el expediente y que `ProfileSheet` no acepta recursos animados hasta T084–T086. Propuesta reformulada, sin aprobar todavía: solo `SofiStage`, en sus dos anchos y como referencia. Su contenedor final lo decide `009`, sin `ProfileSheet` y sin tocar producción.
+3. **Dónde se monta:** una sección mínima «Composición» en el Design Lab que monte los componentes reales que aceptan recurso (`SofiStage` y `ErrorScreen`), con sus pruebas. AV8 la reutiliza, porque spec §11 pide aprobar en el Lab. Los gags se capturan en las fichas que ya existen (4.7–4.9).
+4. **Motores:** solo Chromium para VT5. Firefox y WebKit corresponden a T073–T074.
+
+Método de captura previsto: un guion de Playwright sin versionar, que fija el instante con `document.getAnimations()` y `currentTime` en los tiempos de la auditoría. La evidencia irá en `008-verification.md`.
+
 ## 12. Riesgos y pendientes
 
 - **Firefox y WebKit:** la puerta A0 se superó con pruebas de concepto (§2). Falta confirmarlo con la implementación (§10). Safari de macOS y de iOS corresponde a `015`.
