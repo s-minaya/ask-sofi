@@ -361,15 +361,15 @@ La revisión documental V1, la implementación sin red y el conjunto E1 de 65 ca
 | Puerta | Estado al 2026-10-20 | Pendiente |
 |---|---|---|
 | V1 | Completada (§8.1) | Actualizar datos variables antes de llamadas reales |
-| E0 | Parcial | Respuesta humana de Vercel sobre responsabilidad de facturación |
+| E0 | Resuelta el 2026-11-20 (§8.4.3) | — |
 | E0-V | Comprobada en el equipo actual | No existe despliegue de Ask Sofi ni proyecto con OIDC configurado |
 | E0-T | Parcial | Traductor no elegido; verificar ruta regional, condiciones y comportamiento real |
-| G1 | Configuración parcialmente aprobada | Aplicar presupuesto, aprobar configuración restante y crear clave dedicada |
+| G1 | Completado el 2026-12-18 (§8.4.4) | — |
 | G2 | No autorizado | Autorización independiente para cada experimento |
 
 **Gasto en inferencia realizado durante esta investigación: 0 USD.**
 
-No se han comprado créditos de AI Gateway, generado claves de Vercel, enviado solicitudes de inferencia ni ejecutado traducciones reales.
+El 2026-12-18 la autora compró 10 USD de créditos de AI Gateway (§8.4.2). No se han generado claves de Vercel, enviado solicitudes de inferencia ni ejecutado traducciones reales.
 
 Ningún presupuesto aprobado equivale a autorización para consumirlo.
 
@@ -386,6 +386,8 @@ Comprobado por la autora mediante su dashboard y capturas del 2026-10-20:
 - El repositorio Ask Sofi no aparece conectado a un proyecto desplegado en el equipo de Vercel consultado.
 - No existe configuración OIDC comprobada para Ask Sofi.
 - No se ha realizado ninguna compra ni conexión de despliegue.
+
+**Actualización del 2026-12-18 (autora):** compra de 10 USD de créditos de AI Gateway, con un cargo de unos 12 € en su tarjeta. Saldo: **10 USD**. Que Auto-reload siga en `Disabled` después de la compra está pendiente de comprobar. Sigue sin haber proyecto de Vercel ni conexión de despliegue.
 
 **Nota:** no confundir el mínimo de compra de 10 USD con un presupuesto o una autorización de gasto de 10 USD.
 
@@ -410,7 +412,19 @@ La autora preguntó al asistente de soporte de Vercel. Este indicó que, con Aut
 
 **Acción realizada:** apertura de una consulta de facturación dirigida a soporte humano de Vercel.
 
-**Estado:** respuesta pendiente.
+**Estado:** resuelta. Soporte de Vercel respondió por escrito el 2026-11-20; la autora conserva el correo y la dio por resuelta el 2026-12-18.
+
+Respuesta de soporte, para esta configuración (créditos prepagados, Auto-reload desactivada y sin BYOK):
+
+- Al agotarse los créditos, las peticiones se detienen. El saldo no puede quedar en negativo mientras Auto-reload siga desactivada, y no se genera ningún cargo automático adicional.
+- Los presupuestos son topes blandos: la petición en curso al cruzar el límite termina, así que el gasto puede superar ligeramente el presupuesto, pero nunca el saldo prepagado.
+- Conclusión de soporte: la exposición económica queda limitada al saldo prepagado.
+
+Contraste con el criterio de desbloqueo: la respuesta cubre las dos rutas que preguntaba (cobro por encima del saldo y petición que cruza un presupuesto blando). No modifica las condiciones legales (§10.2 sigue mencionando el pago de uso adicional); se acepta como evidencia suficiente para este proyecto.
+
+**Condiciones que mantienen la conclusión:** Auto-reload desactivada y ningún proveedor BYOK. Si cambia cualquiera de las dos, E0 vuelve a abrirse.
+
+**Riesgo restante:** el coste de la compra de créditos, que se paga al comprar y caduca al año (§8.4.2). El presupuesto de G1 limita cuánto de ese saldo se consume, no el importe de la compra.
 
 **Criterio de desbloqueo:** revisar la respuesta escrita de soporte y confirmar si existe alguna ruta de cobro adicional, incluida una solicitud que cruce el saldo o un presupuesto blando. Si no queda suficientemente claro, no comprar créditos ni iniciar el Bloque C.
 
@@ -451,7 +465,17 @@ No se ha pulsado `Create API Key`, por lo que **no se ha creado la clave**.
 
 El presupuesto de equipo y el de la clave son restricciones superpuestas, no importes que deban sumarse. Ambos pueden comportarse como límites blandos.
 
-**G1 sigue abierto.** Se completará únicamente después de resolver E0 y aprobar los parámetros restantes, aplicando los controles y comprobando sus valores guardados.
+**Aplicado el 2026-12-18** (valores guardados, comprobados por la autora en el panel):
+
+| Control | Valor guardado |
+|---|---|
+| Auto-reload | Disabled, también después de la compra |
+| Team Budget | 1 USD, `No refresh`, alertas al 50 %, 75 % y 100 % |
+| Clave `ask-sofi-006-evals` | Spend Budget 1 USD, `Never`, caducidad 30 días, Spend Attribution `User` |
+
+Una primera clave se creó sin caducidad; se sustituyó por esta. La clave vive solo en `.env` en la raíz del repositorio, ignorado por git (`.gitignore`), y en ningún despliegue.
+
+**G1 completado el 2026-12-18:** la autora confirmó que la primera clave está revocada y que `.env` contiene la nueva.
 
 Ninguna credencial de inferencia se incorporará a producción, previews ni CI antes de las protecciones de 013 y la autorización posterior exigida en `006-spec.md`.
 
@@ -624,6 +648,45 @@ Al retomar:
 
 **Próxima acción concreta:** revisar esa respuesta cuando llegue. Hasta entonces, Bloque B sigue abierto y Bloque C bloqueado.
 
+### 8.5 T021/E8 — día 1 (2026-12-18)
+
+**Catálogo público (sin coste),** `GET https://ai-gateway.vercel.sh/v1/models`, consultado el 2026-12-18:
+
+| ID | Publicado | Entrada / millón de tokens | `zdr` |
+|---|---|---|---|
+| `typesafe-ai/jev` (alias) | 2026-09-15 | 0,042 $ | `all` |
+| `typesafe-ai/jev-1.13.0` | 2026-09-15 | 0,042 $ | `some` |
+| `typesafe-ai/jev-1.14.0` | 2026-10-15 | 0,042 $ | `all` |
+| `typesafe-ai/jev-1.16.0` | 2026-12-16 | 0,021 $ | `all` |
+
+Los IDs versionados aparecen en el catálogo; en V1 daban 404 al pedirlos. Que estén listados no demuestra que se puedan pedir **[H]**.
+
+**Ejecución real autorizada (G2):** 3 casos canario (`e1-01`, `e1-02`, `e1-06`), brazo inglés, 1 repetición, sin expediente; topes de 3 peticiones y 0,05 $. Orden:
+
+```text
+node --env-file=.env --experimental-strip-types evals/jev/runner/start.ts --live --only canary --arms english --repetitions 1 --max-requests 3 --max-cost-usd 0.05 --label e8-day1
+```
+
+Un primer intento terminó con código 1 antes de enviar nada: la variable de `.env` tenía una errata.
+
+Informe: `evals/jev/reports/e8-day1-2026-12-18T16-02-38.584Z.json`. La ejecución terminó con `halted: max_requests` (código 2), que es lo esperado: el tope corta los 12 casos canario en 3.
+
+| Dato | Observado |
+|---|---|
+| Autenticación, endpoint y enrutado (`only: ["typesafe-ai"]`, `disallowPromptTraining: true`) | Funcionan: 3 respuestas 200 |
+| Modelo pedido / modelo que respondió (`model`) | `typesafe-ai/jev` / `typesafe-ai/jev`: repite el alias |
+| `observedVersion` | No se observa: la respuesta no trae versión |
+| Respuestas | 15 por petición, todas `predicate` con `probability` |
+| Coste | 0,000236 $ en total, informado por la pasarela (`costSource: reported`); unos 0,000079 $ por petición |
+| Latencia | 1.358, 326 y 218 ms (la primera, en frío) |
+
+La estimación del runner (4 caracteres por token, a 0,042 $ por millón) dio 0,000085 $ por petición, cerca del coste informado. Eso encaja con que el alias se cobre al precio de 0,042 $ y no al de 1.16.0, pero el runner no registra `usage`, así que no queda demostrado **[I]**.
+
+**Pendiente para cerrar T021:**
+
+- Repetir otro día con los mismos casos y comparar.
+- Comportamiento de un ID versionado y si el endpoint admite `criteria`: el runner pide siempre el alias (`JEV_MODEL`) y no puede probarlos. Falta decidir cómo hacerlo.
+
 ## 9. Decisiones aprobadas (2026-10-16)
 
 1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía.
@@ -655,7 +718,7 @@ Al retomar:
 | 8 | `006-spec.md` §1 | Hecho (2026-10-16) |
 | V1 | `jev.md` §1, §3.4, §3.5, §5.1 y §13, con fecha | Hecho (2026-10-16) |
 | Sincronización previa al bloque A | `jev.md` §3.1, §8.4, §8.7, §10 (puntos 4, 6, 10), §10.1, §11 (E8) y §13; `006-spec.md` §3, §4, criterios y «Provisional y pendiente»; `005-plan.md` §3.6 (`readingsNeeded`) | Hecho (2026-10-16) |
-| E8 | `jev.md` §1, §3.5, §4 | Pendiente de ejecución |
+| E8 | `jev.md` §1, §3.5, §4 | Día 1 registrado (2026-12-18, §8.5); falta el día 2 |
 
 ## References
 

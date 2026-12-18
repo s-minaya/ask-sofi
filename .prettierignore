@@ -8,6 +8,9 @@ test-results/
 # Generados por la exportación de sprites: no se editan a mano.
 src/styles/sprites/
 
+# Informes de ejecuciones reales de Jev: son registros en bruto y no se reformatean.
+evals/jev/reports/
+
 # Documentación del proyecto fuera del alcance de formatting automático.
 *.md
 spec/

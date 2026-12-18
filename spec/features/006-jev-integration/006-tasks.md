@@ -89,10 +89,10 @@ Cada bloque sigue el ciclo del plan: primero la prueba (RED), después la implem
 
 No son tareas del agente. El bloque C no puede empezar hasta que estén completadas.
 
-- [ ] **E0** — Verificar cuenta de AI Gateway: plan, compra mínima, recarga desactivada, si un método de pago puede cobrar por encima del saldo.
+- [x] **E0** — Verificar cuenta de AI Gateway: plan, compra mínima, recarga desactivada, si un método de pago puede cobrar por encima del saldo. Resuelta con la respuesta de soporte del 2026-11-20 (`006-plan.md` §8.4.3).
 - [ ] **E0-V** — ¿Está el repositorio conectado a Vercel con despliegue automático? ¿Tiene ese proyecto acceso a AI Gateway por OIDC?
 - [ ] **E0-T** — Cuentas de los candidatos de traducción aprobados. Cuota real del F0 (§8.1: discrepancia hora/mes).
-- [ ] **G1** — Límite de gasto aprobado y aplicado: presupuesto de equipo, clave dedicada con caducidad, recarga desactivada.
+- [x] **G1** — Límite de gasto aprobado y aplicado: presupuesto de equipo, clave dedicada con caducidad, recarga desactivada. Aplicado y comprobado el 2026-12-18 (`006-plan.md` §8.4.4).
 - [ ] **G2** — Autorización expresa de cada ejecución, con su tope.
 
 ---
@@ -101,7 +101,7 @@ No son tareas del agente. El bloque C no puede empezar hasta que estén completa
 
 Cada tarea necesita G2. Solo datos sintéticos.
 
-- [ ] **T021** — E8: primera llamada real. 1–3 casos canarios, repetir otro día. Registrar: alias pedido, modelo respondido, `observedVersion` o su ausencia, comportamiento del ID versionado. Actualizar `jev.md` §1/§3.5. Tope: 0,05 $.
+- [ ] **T021** — E8: primera llamada real. 1–3 casos canarios, repetir otro día. Registrar: alias pedido, modelo respondido, `observedVersion` o su ausencia, comportamiento del ID versionado. Actualizar `jev.md` §1/§3.5. Tope: 0,05 $. _Día 1 hecho (2026-12-18, `006-plan.md` §8.5): 3 peticiones, 0,000236 $. Faltan el día 2, el ID versionado y `criteria`._
 - [ ] **T022** — Ejecución base (E2, E3, E6): E1 sin expediente, tres repeticiones, brazos inglés de referencia y español original.
   - E2: bien formado ≥ 99 %, 0 rechazos en no violentos, mediana SD ≤ 0,05, `communicableAt` separa ≥ 80 %/≥ 80 % en ≥ 8/10 señales. Una reescritura permitida. Tope: 0,25 $.
   - E3: ≥ 80 % de pares mejoran con contexto; mensajes explícitos no caen bajo `insufficientBelow`. Tope: 0,05 $ (variante).

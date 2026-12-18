@@ -49,6 +49,7 @@ Las citas entre comillas angulares son traducciones propias de originales en ing
 - Versión vigente documentada: `jev-1.14.0` (verificada V1, 2026-10-16) **[E]** [TS-models] [GW-jev-1.14]. Los alias: `jev-latest` apunta a `jev-1.13.0` y `jev-preview` a `jev-1.14.0` (verificado V1, 2026-10-16) **[E]** [GW-jev]. Los alias se mueven con cada lanzamiento, así que sus respuestas pueden cambiar.
 - `jev-1.14.0` acepta imágenes en el estado y tiene un modo experimental de contexto largo **[E]** [GW-jev-1.14]. Sin embargo, la página de System One de TypeSafe sigue diciendo que solo acepta texto **[E]** [TS-system-one]. Ask Sofi solo envía texto; la discrepancia no afecta.
 - Los IDs versionados (como `typesafe-ai/jev-1.14.0`) devuelven 404 a través de AI Gateway, y `modelId` en la respuesta es el alias, no la versión concreta **[E]** [GW-community-version]. Hay un bug abierto (`vercel/ai#21213`); la versión del modelo no se puede fijar ni observar por esta vía **[H]**. E8 lo comprueba.
+- Catálogo consultado el 2026-12-18: lista `typesafe-ai/jev-1.13.0`, `jev-1.14.0` y `jev-1.16.0` (publicado el 2026-12-16) **[E]** [GW-catalog]. Que un ID versionado esté listado no demuestra que se pueda pedir **[H]**. En E8 día 1 (2026-12-18), `model` repitió el alias pedido y la respuesta no trajo versión **[E]** (`006-plan.md` §8.5).
 - En AI Gateway se llama `typesafe-ai/jev` y está publicado desde el 2026-09-15 **[E]** [GW-catalog]. Lo sirven dos endpoints, `typesafe-ai` y `digitalocean` **[E]** [GW-endpoints].
 - Hay otros modelos de decisión en AI Gateway con las mismas primitivas (§9) **[E]** [GW-catalog].
 
@@ -191,7 +192,7 @@ Qué aporta la guía y qué no cambia nada:
 
 ### 4.3. Coste y free tier
 
-- Jev cuesta 0,042 $ por millón de tokens de entrada; la salida no se cobra **[E]** [TS-models] [GW-catalog].
+- Jev cuesta 0,042 $ por millón de tokens de entrada; la salida no se cobra **[E]** [TS-models] [GW-catalog]. El 2026-12-18 el catálogo mantiene ese precio para el alias, 1.13.0 y 1.14.0, y da 0,021 $ para `jev-1.16.0` **[E]** [GW-catalog]. Coste real medido en E8 día 1: unos 0,000079 $ por petición sin expediente (`006-plan.md` §8.5).
 - El free tier de AI Gateway es un crédito mensual que solo sirve para **un subconjunto de modelos** y tiene límites de ritmo más bajos **[E]** [GW-pricing] [GW-faq].
 - Al comprar créditos, la cuenta pasa al paid tier y pierde el crédito mensual. Los créditos comprados caducan al año **[E]** [GW-pricing] [GW-faq].
 - `typesafe-ai/jev` **no** tiene la etiqueta `free` en el catálogo público consultado el 2026-10-14. Solo la tenían `convaiinnovations/laya`, `convaiinnovations/laya-free` y `poolside/laguna-s-2.1-free` **[E]** [GW-catalog].
@@ -222,6 +223,8 @@ Qué aporta la guía y qué no cambia nada:
 - Qué hace `zeroDataRetention` en Hobby (§5.1).
 
 Hay que comprobarlo en el dashboard de la cuenta antes de la feature de integración y de cualquier llamada real (E0).
+
+Soporte de Vercel confirmó por escrito (2026-11-20) que, con créditos prepagados, recarga automática desactivada y sin BYOK, el gasto no puede superar el saldo prepagado. El detalle, sus condiciones y el estado de la cuenta están en `006-plan.md` §8.4.2 y §8.4.3.
 
 ## 5. Privacidad y cumplimiento
 
@@ -601,7 +604,7 @@ Las llamadas reales consumen créditos: necesitan autorización expresa de la au
 | [GW-faq]             | [Vercel — AI Gateway FAQ](https://vercel.com/docs/ai-gateway/faq)                                                          | 2026-09-13             | 2026-10-14 |
 | [GW-zdr]             | [Vercel — Zero Data Retention](https://vercel.com/docs/ai-gateway/security-and-compliance/zdr)                             | 2026-09-22             | 2026-10-13 |
 | [GW-no-training]     | [Vercel — Disallow Prompt Training](https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training)    | 2026-09-10             | 2026-10-13 |
-| [GW-catalog]         | [AI Gateway — catálogo público de modelos](https://ai-gateway.vercel.sh/v1/models)                                         | Datos en vivo          | 2026-10-14 |
+| [GW-catalog]         | [AI Gateway — catálogo público de modelos](https://ai-gateway.vercel.sh/v1/models)                                         | Datos en vivo          | 2026-12-18 |
 | [GW-endpoints]       | [AI Gateway — endpoints de Jev](https://ai-gateway.vercel.sh/v1/models/typesafe-ai/jev/endpoints)                          | Datos en vivo          | 2026-10-14 |
 | [GW-kb-guide]        | [Vercel KB — How to classify, route, and score with Jev and AI SDK](https://vercel.com/kb/guide/typesafe-jev-and-ai-sdk) | Publicada 2026-09-19; actualizada 2026-09-22 | 2026-10-14 |
 | [GW-migration]       | [Vercel — AI SDK: de evaluación a decisiones](https://vercel.com/i/ai-sdk-evaluation-to-decisions)                          | 2026-10-12             | 2026-10-14 |
