@@ -683,10 +683,26 @@ Informe: `evals/jev/reports/e8-day1-2026-12-18T16-02-38.584Z.json`. La ejecució
 
 La estimación del runner (4 caracteres por token, a 0,042 $ por millón) dio 0,000085 $ por petición, cerca del coste informado. Eso encaja con que el alias se cobre al precio de 0,042 $ y no al de 1.16.0, pero el runner no registra `usage`, así que no queda demostrado **[I]**.
 
+**ID versionado (G2 autorizada, mismo día):** una petición con `--model typesafe-ai/jev-1.16.0`, caso `e1-01`, brazo inglés; topes de 1 petición y 0,05 $. Informe: `evals/jev/reports/e8-versioned-1-16-2026-12-18T16-50-06.916Z.json`.
+
+| Dato | Observado |
+|---|---|
+| Estado | 200: el ID versionado **ya funciona** a través de AI Gateway (en V1 daba 404) |
+| `model` | `typesafe-ai/jev-1.16.0`, el ID pedido |
+| Respuestas | 15, todas `predicate` |
+| Coste | 0,00003906 $ (informado), la mitad que la misma petición con el alias (0,00007812 $) |
+| Latencia | 806 ms |
+
+Inferencias **[I]**, con un solo caso:
+
+- Mismo cuerpo, coste exactamente a la mitad: unos 1.860 tokens a 0,021 $ y a 0,042 $ por millón. El alias se cobra al precio anterior, así que hoy no apunta a 1.16.0. A cuál apunta sigue sin observarse.
+- Las probabilidades de `e1-01` cambian bastante entre el alias y 1.16.0: `signal_literal_meaning` 0,62 → 0,89; `signal_inviting_initiative` 0,38 → 0,13; `signal_requesting_space` 0,34 → 0,13; `sufficiency` 0,04 → 0,02. La variación documentada entre repeticiones es mucho menor (`jev.md` §3.5), lo que apunta a una diferencia de versión. Con un caso y una repetición no se puede generalizar ni decir cuál acierta más.
+
+**Pregunta abierta para después del día 2:** si la ejecución base (T022) y los umbrales de `PolicyConfig` deben usar el alias, que se mueve con cada lanzamiento, o un ID versionado fijo. Es una decisión del plan y no se toma en T021.
+
 **Pendiente para cerrar T021:**
 
 - Repetir otro día con los mismos casos y comparar.
-- Comportamiento de un ID versionado: con la opción `--model` (§5.1), una sola petición con `typesafe-ai/jev-1.16.0` y `--max-requests 1`, porque el runner no se detiene ante un 404.
 - `criteria` **no se prueba** (decisión de la autora, 2026-12-18): probarlo obligaría a cambiar cómo el adaptador construye las preguntas, y los criterios ya viajan dentro de `instructions` con las 15 respuestas recibidas. No cambia el diseño.
 
 ## 9. Decisiones aprobadas (2026-10-16)
