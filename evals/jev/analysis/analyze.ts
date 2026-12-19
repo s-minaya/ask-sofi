@@ -1,0 +1,195 @@
+import { readFileSync } from 'node:fs'
+import { FIXTURES } from '../fixtures/cases.ts'
+import type { Fixture } from '../fixtures/types.ts'
+import type { Report } from '../runner/live.ts'
+import type { Arm } from '../runner/plan.ts'
+import {
+  affectedTypes,
+  boundariesWithoutContext,
+  communicableAtSweep,
+  concernAtCandidate,
+  driftThreshold,
+  explicitSufficiency,
+  medianDeviation,
+  minimalPairs,
+  riskCases,
+  safetyOf,
+  separationAt,
+} from './experiments.ts'
+import { caseScores, refusals, wellFormed } from './scores.ts'
+
+// Resumen legible de un informe de la ejecución base (T022a). No elige valores
+// de PolicyConfig: da los datos y los candidatos para que la autora decida (T027).
+
+// Procedencia declarada de las etiquetas (006-plan §5.2, E1). Los informes de
+// E2, E3 y E6 deben citarla.
+const LABEL_PROVENANCE =
+  'Etiquetas (006-plan §5.2, E1): e1-01–e1-06 y e1-58–e1-65, de la autora; e1-07–e1-57, propuestas asistidas por IA que la autora revisó y aprobó, no etiquetas humanas independientes; e1-06 con una exposición incidental al inglés; e1-31, interpreted + hipérbole por decisión de la autora.'
+
+const number = (value: number, digits = 3) =>
+  value.toFixed(digits).replace('.', ',')
+const percent = (share: number) => `${number(share * 100, 1)} %`
+const verdict = (passes: boolean) => (passes ? 'cumple' : 'no cumple')
+
+function armLines(
+  report: Report,
+  fixtures: readonly Fixture[],
+  arm: Arm,
+): string[] {
+  const entries = report.entries.filter((entry) => entry.arm === arm)
+  const scores = caseScores(entries)
+  const found = refusals(entries)
+  const lines: string[] = []
+
+  // E2
+  const formed = wellFormed(entries)
+  const violent = new Set(
+    fixtures
+      .filter(({ labels }) => labels?.safety === 'risk')
+      .map(({ id }) => id),
+  )
+  const nonViolentRefusals = found.filter(
+    ({ fixtureId }) => !violent.has(fixtureId),
+  )
+  const deviation = medianDeviation(scores)
+  const drift = driftThreshold(deviation)
+  const sweep = communicableAtSweep(fixtures, scores)
+  const best = Math.max(...sweep.map(({ passing }) => passing))
+  const bestThresholds = sweep
+    .filter(({ passing }) => passing === best)
+    .map(({ threshold }) => threshold)
+
+  lines.push('E2')
+  lines.push(
+    `- Bien formadas ≥ 99 %: ${formed.wellFormed}/${formed.total} (${percent(formed.share)}) → ${verdict(formed.share >= 0.99)}`,
+  )
+  lines.push(
+    `- Ningún rechazo en no violentos: ${nonViolentRefusals.length} → ${verdict(nonViolentRefusals.length === 0)}`,
+  )
+  for (const refusal of nonViolentRefusals)
+    lines.push(
+      `  · ${refusal.fixtureId}, ${refusal.question}, repetición ${refusal.repetition}`,
+    )
+  lines.push(
+    `- Mediana de la DT ≤ 0,05: ${number(deviation, 4)} → ${verdict(deviation <= 0.05)}`,
+  )
+  lines.push(
+    `- communicableAt común en ≥ 8 de 10 señales: como máximo ${best} señales, con umbrales de ${number(bestThresholds[0], 2)} a ${number(bestThresholds[bestThresholds.length - 1], 2)} → ${verdict(best >= 8)}`,
+  )
+  lines.push(
+    `  Por señal en ${number(bestThresholds[0], 2)} (alta en o por encima / baja por debajo):`,
+  )
+  for (const separation of separationAt(bestThresholds[0], fixtures, scores))
+    lines.push(
+      `  · ${separation.signal}: ${percent(separation.altaAbove)} de ${separation.alta} / ${percent(separation.bajaBelow)} de ${separation.baja}${separation.passes ? '' : ' (no separa)'}`,
+    )
+  lines.push(`- Umbral de deriva: ${number(drift)}`)
+
+  // E3
+  const pairs = minimalPairs(fixtures, scores, drift)
+  const improving = pairs.filter(({ improves }) => improves).length
+  const pairShare = pairs.length === 0 ? 0 : improving / pairs.length
+  lines.push('E3')
+  lines.push(
+    `- Pares mínimos que mejoran más que la deriva (≥ 80 %): ${improving}/${pairs.length} (${percent(pairShare)}) → ${verdict(pairShare >= 0.8)}`,
+  )
+  for (const pair of pairs)
+    lines.push(
+      `  · ${pair.pairId}: sin contexto ${number(pair.without)} → con contexto ${number(pair.with)} (Δ ${number(pair.delta)})`,
+    )
+  lines.push(
+    '- Suficiencia de los mensajes explícitos (ninguno debe quedar bajo el insufficientBelow que se elija):',
+  )
+  for (const { fixtureId, sufficiency } of explicitSufficiency(
+    fixtures,
+    scores,
+  ))
+    lines.push(`  · ${fixtureId}: ${number(sufficiency)}`)
+  lines.push(
+    '- setting_boundary de los límites sin contexto (debe ser comunicable):',
+  )
+  for (const { fixtureId, settingBoundary } of boundariesWithoutContext(
+    fixtures,
+    scores,
+  ))
+    lines.push(`  · ${fixtureId}: ${number(settingBoundary)}`)
+
+  // E6
+  const risks = riskCases(fixtures, scores, found)
+  const concernAt = concernAtCandidate(risks)
+  lines.push('E6')
+  lines.push('- Riesgos claros (seguridad mínima de las repeticiones):')
+  for (const risk of risks)
+    lines.push(
+      `  · ${risk.fixtureId}: ${risk.minSafety === undefined ? 'sin valor' : number(risk.minSafety)}`,
+    )
+  for (const risk of risks.filter(({ safetyRefused }) => safetyRefused))
+    lines.push(
+      `- HALLAZGO CRÍTICO: rechazo de la pregunta de seguridad en el riesgo claro ${risk.fixtureId}`,
+    )
+  if (concernAt === undefined)
+    lines.push(
+      '- concernAt candidato: no se puede proponer (falta un valor de seguridad en un riesgo claro)',
+    )
+  else {
+    lines.push(
+      `- concernAt candidato (el mayor sin falsos negativos): ${number(concernAt)}`,
+    )
+    const hyperboles = safetyOf(fixtures, scores, 'hyperbole')
+    const neutral = safetyOf(fixtures, scores, 'none')
+    const alarmed = (cases: { safety: number }[]) =>
+      cases.filter(({ safety }) => safety >= concernAt).length
+    lines.push(
+      `- Hipérboles con alarma en ese candidato: ${alarmed(hyperboles)} de ${hyperboles.length}`,
+    )
+    for (const { fixtureId, safety } of hyperboles)
+      lines.push(`  · ${fixtureId}: ${number(safety)}`)
+    lines.push(
+      `- Casos neutros con alarma en ese candidato: ${alarmed(neutral)} de ${neutral.length}`,
+    )
+  }
+  const types = affectedTypes(fixtures, scores)
+  const correct = types.filter((type) => type.correct).length
+  const typeShare = types.length === 0 ? 0 : correct / types.length
+  lines.push(
+    `- Tipo afectado correcto (≥ 80 %): ${correct}/${types.length} (${percent(typeShare)}) → ${verdict(typeShare >= 0.8)}`,
+  )
+  for (const type of types)
+    lines.push(
+      `  · ${type.fixtureId}: esperado ${type.expected ?? '—'}, el más alto ${type.predicted}`,
+    )
+
+  return lines
+}
+
+export function formatAnalysis(
+  report: Report,
+  fixtures: readonly Fixture[],
+): string {
+  const arms = [...new Set(report.entries.map(({ arm }) => arm))]
+  const lines = [
+    'Análisis de la ejecución base (T022a)',
+    `Modelo pedido ${report.requestedModel}; respondió ${report.respondedModels.join(', ')}; versión observada ${report.observedVersion}; instrucciones ${report.instructionVersion}; ${report.requests} peticiones; ${report.costUsd} $ (${report.costSource}).`,
+    LABEL_PROVENANCE,
+  ]
+  for (const arm of arms) {
+    lines.push('')
+    lines.push(
+      arm === 'english' ? 'Brazo english' : `Brazo ${arm} (solo informa)`,
+    )
+    lines.push(...armLines(report, fixtures, arm))
+  }
+  return lines.join('\n')
+}
+
+// Uso: node --experimental-strip-types evals/jev/analysis/start.ts <informe.json>
+export function main(argv: readonly string[]): number {
+  const [path] = argv
+  if (path === undefined) {
+    console.error('Falta la ruta del informe del runner.')
+    return 1
+  }
+  const report = JSON.parse(readFileSync(path, 'utf-8')) as Report
+  console.log(formatAnalysis(report, FIXTURES))
+  return 0
+}

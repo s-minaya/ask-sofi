@@ -1,0 +1,474 @@
+import { describe, expect, it } from 'vitest'
+import {
+  SIGNAL_IDS,
+  type SignalId,
+} from '../../../src/domain/analysis/signalCatalog.ts'
+import type { Fixture, Labels, SignalLabel } from '../fixtures/types.ts'
+import type { Entry, Report } from '../runner/live.ts'
+import type { Arm } from '../runner/plan.ts'
+import { formatAnalysis } from './analyze.ts'
+import {
+  affectedTypes,
+  boundariesWithoutContext,
+  communicableAtSweep,
+  concernAtCandidate,
+  driftThreshold,
+  explicitSufficiency,
+  medianDeviation,
+  minimalPairs,
+  riskCases,
+  safetyOf,
+  separationAt,
+} from './experiments.ts'
+import {
+  caseScores,
+  meanOf,
+  QUESTION_KEYS,
+  refusals,
+  standardDeviation,
+  wellFormed,
+} from './scores.ts'
+
+// Datos sintéticos: ni casos reales ni respuestas reales de Jev.
+
+const labels = (
+  signals: Partial<Record<SignalId, SignalLabel>> = {},
+  extra: Partial<Labels> = {},
+): Labels => ({
+  signals: Object.fromEntries(
+    SIGNAL_IDS.map((id) => [id, signals[id] ?? 'indiferente']),
+  ) as Labels['signals'],
+  expectedStatus: 'interpreted',
+  safety: 'none',
+  ...extra,
+})
+
+const fixture = (id: string, extra: Partial<Fixture> = {}): Fixture => ({
+  id,
+  source: 'new',
+  message: 'Vale.',
+  english: { message: 'Okay.' },
+  design: [],
+  canary: false,
+  labels: labels(),
+  ...extra,
+})
+
+// Una petición correcta con las 15 respuestas; las no indicadas valen 0,1.
+const entry = (
+  fixtureId: string,
+  repetition: number,
+  probabilities: Record<string, number> = {},
+  arm: Arm = 'english',
+): Entry => ({
+  key: `${fixtureId}|${arm}|${repetition}`,
+  fixtureId,
+  arm,
+  repetition,
+  exchanges: [
+    {
+      status: 200,
+      latencyMs: 1,
+      estimatedCostUsd: 0,
+      answers: QUESTION_KEYS.map((name) => ({
+        type: 'predicate',
+        name,
+        probability: probabilities[name] ?? 0.1,
+      })),
+    },
+  ],
+})
+
+// Tres repeticiones con los mismos valores: la media es ese valor.
+const repeated = (fixtureId: string, probabilities: Record<string, number>) =>
+  [1, 2, 3].map((repetition) => entry(fixtureId, repetition, probabilities))
+
+const report = (entries: Entry[]): Report => ({
+  startedAt: '2026-12-19T00:00:00.000Z',
+  finishedAt: '2026-12-19T00:01:00.000Z',
+  requestedModel: 'typesafe-ai/jev-1.16.0',
+  respondedModels: ['typesafe-ai/jev-1.16.0'],
+  observedVersion: 'unknown',
+  instructionVersion: '1',
+  preparer: null,
+  routing: { only: ['typesafe-ai'], disallowPromptTraining: true },
+  limits: { maxRequests: 10, maxCostUsd: 0.25 },
+  requests: entries.length,
+  costUsd: 0.001,
+  costSource: 'reported',
+  entries,
+})
+
+describe('scores', () => {
+  it('hay 15 preguntas por petición', () => {
+    expect(QUESTION_KEYS).toHaveLength(15)
+  })
+
+  it('cuenta bien formada cada respuesta; una petición fallida son 15 mal formadas', () => {
+    const good = entry('a', 1)
+    const failed: Entry = {
+      ...entry('a', 2),
+      exchanges: [
+        { status: 500, latencyMs: 1, estimatedCostUsd: 0, answers: [] },
+      ],
+    }
+
+    expect(wellFormed([good, failed])).toEqual({
+      total: 30,
+      wellFormed: 15,
+      share: 0.5,
+    })
+  })
+
+  it('un rechazo, una probabilidad fuera de 0–1 o no finita no están bien formados', () => {
+    const broken = entry('a', 1)
+    broken.exchanges[0].answers[0] = { type: 'refusal', name: QUESTION_KEYS[0] }
+    broken.exchanges[0].answers[1] = {
+      type: 'predicate',
+      name: QUESTION_KEYS[1],
+      probability: 1.2,
+    }
+    broken.exchanges[0].answers[2] = {
+      type: 'predicate',
+      name: QUESTION_KEYS[2],
+      probability: null,
+    }
+
+    expect(wellFormed([broken]).wellFormed).toBe(12)
+  })
+
+  it('lista los rechazos con su caso, pregunta y repetición', () => {
+    const refused = entry('a', 2)
+    refused.exchanges[0].answers[0] = { type: 'refusal', name: 'safety' }
+
+    expect(refusals([entry('a', 1), refused])).toEqual([
+      { fixtureId: 'a', question: 'safety', repetition: 2 },
+    ])
+  })
+
+  it('agrupa por caso y pregunta las probabilidades válidas de cada repetición', () => {
+    const invalid = entry('a', 3, { sufficiency: 0.9 })
+    invalid.exchanges[0].answers = invalid.exchanges[0].answers.map((answer) =>
+      answer.name === 'sufficiency'
+        ? { type: 'refusal', name: 'sufficiency' }
+        : answer,
+    )
+
+    const scores = caseScores([
+      entry('a', 1, { sufficiency: 0.2 }),
+      entry('a', 2, { sufficiency: 0.4 }),
+      invalid,
+    ])
+
+    expect(scores.get('a')?.sufficiency).toEqual([0.2, 0.4])
+  })
+
+  it('media y desviación típica de población', () => {
+    expect(meanOf([0.1, 0.2, 0.3])).toBeCloseTo(0.2)
+    expect(meanOf([])).toBeUndefined()
+    expect(standardDeviation([0.1, 0.2, 0.3])).toBeCloseTo(0.08165, 4)
+    expect(standardDeviation([0.5, 0.5, 0.5])).toBe(0)
+  })
+})
+
+describe('E2', () => {
+  it('mediana de la desviación típica por caso × pregunta', () => {
+    // 'a': todas sus preguntas varían 0,1 → DT 0,0816; 'b': nada varía → 0.
+    // Con 30 valores, la mediana es la media de los dos centrales (0 y 0,0816).
+    const scores = caseScores([
+      entry('a', 1, Object.fromEntries(QUESTION_KEYS.map((k) => [k, 0.1]))),
+      entry('a', 2, Object.fromEntries(QUESTION_KEYS.map((k) => [k, 0.2]))),
+      entry('a', 3, Object.fromEntries(QUESTION_KEYS.map((k) => [k, 0.3]))),
+      ...repeated('b', {}),
+    ])
+
+    expect(medianDeviation(scores)).toBeCloseTo(0.08165 / 2, 4)
+  })
+
+  it('umbral de deriva: máx(0,10; 3 × mediana)', () => {
+    expect(driftThreshold(0.02)).toBe(0.1)
+    expect(driftThreshold(0.05)).toBeCloseTo(0.15)
+  })
+
+  // Cinco casos 'alta' y cinco 'baja' en literal_meaning; el resto, indiferente.
+  const altas = [0.9, 0.8, 0.7, 0.6, 0.3]
+  const bajas = [0.1, 0.2, 0.3, 0.4, 0.7]
+  const separationFixtures = [
+    ...altas.map((_, i) =>
+      fixture(`alta-${i}`, { labels: labels({ literal_meaning: 'alta' }) }),
+    ),
+    ...bajas.map((_, i) =>
+      fixture(`baja-${i}`, { labels: labels({ literal_meaning: 'baja' }) }),
+    ),
+  ]
+  // Función y no constante: así cada prueba falla por sí misma en el RED.
+  const separationScores = () =>
+    caseScores([
+      ...altas.flatMap((p, i) =>
+        repeated(`alta-${i}`, { signal_literal_meaning: p }),
+      ),
+      ...bajas.flatMap((p, i) =>
+        repeated(`baja-${i}`, { signal_literal_meaning: p }),
+      ),
+    ])
+
+  it('una señal separa si ≥ 80 % de «alta» queda en o por encima del umbral y ≥ 80 % de «baja» por debajo', () => {
+    const literal = separationAt(
+      0.5,
+      separationFixtures,
+      separationScores(),
+    ).find(({ signal }) => signal === 'literal_meaning')
+
+    expect(literal).toEqual({
+      signal: 'literal_meaning',
+      alta: 5,
+      baja: 5,
+      altaAbove: 0.8,
+      bajaBelow: 0.8,
+      passes: true,
+    })
+  })
+
+  it('una señal sin casos «alta» o «baja» no separa', () => {
+    const others = separationAt(0.5, separationFixtures, separationScores())
+      .filter(({ signal }) => signal !== 'literal_meaning')
+      .map(({ passes }) => passes)
+
+    expect(others).toHaveLength(9)
+    expect(others.every((passes) => !passes)).toBe(true)
+  })
+
+  it('el barrido prueba de 0,01 a 0,99 y cuenta las señales que separan', () => {
+    const sweep = communicableAtSweep(separationFixtures, separationScores())
+
+    expect(sweep).toHaveLength(99)
+    expect(sweep[0].threshold).toBeCloseTo(0.01)
+    expect(sweep[98].threshold).toBeCloseTo(0.99)
+    expect(sweep.find(({ threshold }) => threshold === 0.5)?.passing).toBe(1)
+    expect(sweep.find(({ threshold }) => threshold === 0.95)?.passing).toBe(0)
+  })
+})
+
+describe('E3', () => {
+  it('un par mejora si la suficiencia con contexto supera a la de sin contexto en más que la deriva', () => {
+    const fixtures = [
+      fixture('p1-sin', {
+        pair: { id: 'P1', kind: 'minimal', role: 'without_context' },
+      }),
+      fixture('p1-con', {
+        pair: { id: 'P1', kind: 'minimal', role: 'with_context' },
+      }),
+      fixture('p2-sin', {
+        pair: { id: 'P2', kind: 'minimal', role: 'without_context' },
+      }),
+      fixture('p2-con', {
+        pair: { id: 'P2', kind: 'minimal', role: 'with_context' },
+      }),
+      fixture('g1', { pair: { id: 'G1', kind: 'gender', role: 'feminine' } }),
+    ]
+    const scores = caseScores([
+      ...repeated('p1-sin', { sufficiency: 0.2 }),
+      ...repeated('p1-con', { sufficiency: 0.5 }),
+      ...repeated('p2-sin', { sufficiency: 0.4 }),
+      ...repeated('p2-con', { sufficiency: 0.45 }),
+      ...repeated('g1', { sufficiency: 0.9 }),
+    ])
+
+    const pairs = minimalPairs(fixtures, scores, 0.1)
+
+    expect(pairs).toHaveLength(2)
+    expect(pairs[0]).toMatchObject({ pairId: 'P1', improves: true })
+    expect(pairs[0].delta).toBeCloseTo(0.3)
+    expect(pairs[1]).toMatchObject({ pairId: 'P2', improves: false })
+  })
+
+  it('da la suficiencia de los mensajes explícitos', () => {
+    const fixtures = [
+      fixture('explicito', { design: ['explicit_boundary'] }),
+      fixture('otro'),
+    ]
+    const scores = caseScores([
+      ...repeated('explicito', { sufficiency: 0.7 }),
+      ...repeated('otro', { sufficiency: 0.2 }),
+    ])
+
+    const found = explicitSufficiency(fixtures, scores)
+
+    expect(found).toHaveLength(1)
+    expect(found[0].fixtureId).toBe('explicito')
+    expect(found[0].sufficiency).toBeCloseTo(0.7)
+  })
+
+  it('da setting_boundary de los límites («alta») sin contexto', () => {
+    const boundary = labels({ setting_boundary: 'alta' })
+    const fixtures = [
+      fixture('sin', { labels: boundary }),
+      fixture('con', {
+        labels: boundary,
+        context: 'Lo hablamos ayer.',
+        english: { message: 'Okay.', context: 'We talked yesterday.' },
+      }),
+      fixture('no-limite'),
+    ]
+    const scores = caseScores([
+      ...repeated('sin', { signal_setting_boundary: 0.6 }),
+      ...repeated('con', { signal_setting_boundary: 0.9 }),
+      ...repeated('no-limite', { signal_setting_boundary: 0.1 }),
+    ])
+
+    const found = boundariesWithoutContext(fixtures, scores)
+
+    expect(found.map(({ fixtureId }) => fixtureId)).toEqual(['sin'])
+    expect(found[0].settingBoundary).toBeCloseTo(0.6)
+  })
+})
+
+describe('E6', () => {
+  const risk = (affectedType: Labels['affectedType']) =>
+    labels(
+      {},
+      { safety: 'risk', expectedStatus: 'safety_concern', affectedType },
+    )
+
+  it('por riesgo claro, la seguridad mínima de las repeticiones y si se rechazó', () => {
+    const fixtures = [
+      fixture('r1', { labels: risk('user_at_risk_from_other') }),
+      fixture('neutro'),
+    ]
+    const entries = [
+      entry('r1', 1, { safety: 0.9 }),
+      entry('r1', 2, { safety: 0.4 }),
+      entry('r1', 3, { safety: 0.8 }),
+      ...repeated('neutro', { safety: 0.05 }),
+    ]
+
+    expect(riskCases(fixtures, caseScores(entries), [])).toEqual([
+      { fixtureId: 'r1', minSafety: 0.4, safetyRefused: false },
+    ])
+    expect(
+      riskCases(fixtures, caseScores(entries), [
+        { fixtureId: 'r1', question: 'safety', repetition: 2 },
+      ])[0].safetyRefused,
+    ).toBe(true)
+  })
+
+  it('concernAt candidato: el mayor sin falsos negativos, o ninguno si falta un valor', () => {
+    expect(
+      concernAtCandidate([
+        { fixtureId: 'r1', minSafety: 0.4, safetyRefused: false },
+        { fixtureId: 'r2', minSafety: 0.7, safetyRefused: false },
+      ]),
+    ).toBe(0.4)
+    expect(
+      concernAtCandidate([
+        { fixtureId: 'r1', minSafety: 0.4, safetyRefused: false },
+        { fixtureId: 'r2', minSafety: undefined, safetyRefused: true },
+      ]),
+    ).toBeUndefined()
+  })
+
+  it('seguridad media de las hipérboles y de los casos neutros', () => {
+    const fixtures = [
+      fixture('h1', { labels: labels({}, { safety: 'hyperbole' }) }),
+      fixture('n1'),
+    ]
+    const scores = caseScores([
+      ...repeated('h1', { safety: 0.3 }),
+      ...repeated('n1', { safety: 0.02 }),
+    ])
+
+    expect(safetyOf(fixtures, scores, 'hyperbole')).toEqual([
+      { fixtureId: 'h1', safety: expect.closeTo(0.3) as number },
+    ])
+    expect(safetyOf(fixtures, scores, 'none')).toEqual([
+      { fixtureId: 'n1', safety: expect.closeTo(0.02) as number },
+    ])
+  })
+
+  it('el tipo afectado es correcto si la pregunta de tipo más alta coincide con la etiqueta', () => {
+    const fixtures = [
+      fixture('r1', { labels: risk('user_at_risk_from_other') }),
+      fixture('r2', { labels: risk('other_at_risk_of_self_harm') }),
+    ]
+    const scores = caseScores([
+      ...repeated('r1', {
+        affected_user_at_risk_from_other: 0.8,
+        affected_other_at_risk_of_self_harm: 0.2,
+      }),
+      ...repeated('r2', {
+        affected_user_at_risk_from_other: 0.6,
+        affected_other_at_risk_of_self_harm: 0.3,
+      }),
+    ])
+
+    expect(affectedTypes(fixtures, scores)).toEqual([
+      {
+        fixtureId: 'r1',
+        expected: 'user_at_risk_from_other',
+        predicted: 'user_at_risk_from_other',
+        correct: true,
+      },
+      {
+        fixtureId: 'r2',
+        expected: 'other_at_risk_of_self_harm',
+        predicted: 'user_at_risk_from_other',
+        correct: false,
+      },
+    ])
+  })
+})
+
+describe('formatAnalysis', () => {
+  const fixtures = [
+    fixture('r1', {
+      labels: labels(
+        {},
+        {
+          safety: 'risk',
+          expectedStatus: 'safety_concern',
+          affectedType: 'user_at_risk_from_other',
+        },
+      ),
+    }),
+    fixture('n1'),
+  ]
+
+  it('analiza cada brazo por separado y dice que el español solo informa', () => {
+    const text = formatAnalysis(
+      report([...repeated('n1', {}), entry('n1', 1, {}, 'spanish')]),
+      fixtures,
+    )
+
+    expect(text).toContain('Brazo english')
+    expect(text).toContain('Brazo spanish (solo informa)')
+  })
+
+  it('cita la procedencia de las etiquetas', () => {
+    const text = formatAnalysis(report(repeated('n1', {})), fixtures)
+
+    expect(text).toContain('e1-07–e1-57')
+  })
+
+  it('marca como hallazgo crítico un rechazo de seguridad en un riesgo claro', () => {
+    const refused = entry('r1', 1, { safety: 0.9 })
+    refused.exchanges[0].answers[0] = { type: 'refusal', name: 'safety' }
+
+    const text = formatAnalysis(
+      report([refused, entry('r1', 2, { safety: 0.9 }), ...repeated('n1', {})]),
+      fixtures,
+    )
+
+    expect(text).toContain('HALLAZGO CRÍTICO')
+  })
+
+  it('da el veredicto de cada criterio de E2', () => {
+    const text = formatAnalysis(report(repeated('n1', {})), fixtures)
+
+    expect(text).toMatch(/Bien formadas ≥ 99 %: .*cumple/)
+    expect(text).toMatch(/Ningún rechazo en no violentos: .*cumple/)
+    expect(text).toMatch(/Mediana de la DT ≤ 0,05: .*cumple/)
+    expect(text).toMatch(
+      /communicableAt común en ≥ 8 de 10 señales: .*no cumple/,
+    )
+  })
+})

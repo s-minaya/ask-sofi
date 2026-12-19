@@ -1,0 +1,267 @@
+import {
+  SIGNAL_IDS,
+  type AffectedPersonType,
+  type SignalId,
+} from '../../../src/domain/analysis/signalCatalog.ts'
+import type { Fixture } from '../fixtures/types.ts'
+import { meanOf, standardDeviation } from './scores.ts'
+import type { CaseScores, Refusal } from './scores.ts'
+
+// Criterios de E2, E3 y E6 (006-plan §5.2) con las lecturas aprobadas en T022a.
+// Salvo donde el plan dice otra cosa, la probabilidad de un caso es la media de
+// sus repeticiones.
+
+export type Separation = {
+  signal: SignalId
+  alta: number
+  baja: number
+  altaAbove: number
+  bajaBelow: number
+  passes: boolean
+}
+
+export type PairResult = {
+  pairId: string
+  without: number
+  with: number
+  delta: number
+  improves: boolean
+}
+
+export type RiskCase = {
+  fixtureId: string
+  minSafety: number | undefined
+  safetyRefused: boolean
+}
+
+export type AffectedResult = {
+  fixtureId: string
+  expected: AffectedPersonType | undefined
+  predicted: AffectedPersonType
+  correct: boolean
+}
+
+const SHARE_REQUIRED = 0.8
+
+function meanScore(
+  scores: CaseScores,
+  fixtureId: string,
+  question: string,
+): number | undefined {
+  return meanOf(scores.get(fixtureId)?.[question] ?? [])
+}
+
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b)
+  const middle = Math.floor(sorted.length / 2)
+  if (sorted.length === 0) return 0
+  return sorted.length % 2 === 1
+    ? sorted[middle]
+    : (sorted[middle - 1] + sorted[middle]) / 2
+}
+
+// Una desviación por caso × pregunta con al menos dos repeticiones válidas.
+export function medianDeviation(scores: CaseScores): number {
+  const deviations = [...scores.values()].flatMap((byQuestion) =>
+    Object.values(byQuestion)
+      .filter((values) => values.length >= 2)
+      .map((values) => standardDeviation(values)),
+  )
+  return median(deviations)
+}
+
+// Lectura aprobada (T022a): «3 × desviación típica» usa la mediana de E2.
+export function driftThreshold(median: number): number {
+  return Math.max(0.1, 3 * median)
+}
+
+// «Por encima» incluye el umbral: comunicable a partir de ese valor.
+export function separationAt(
+  threshold: number,
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+): Separation[] {
+  return SIGNAL_IDS.map((signal) => {
+    const question = `signal_${signal}`
+    const meansFor = (label: 'alta' | 'baja') =>
+      fixtures
+        .filter((fixture) => fixture.labels?.signals[signal] === label)
+        .map((fixture) => meanScore(scores, fixture.id, question))
+        .filter((mean) => mean !== undefined)
+    const altas = meansFor('alta')
+    const bajas = meansFor('baja')
+    const altaAbove =
+      altas.length === 0
+        ? 0
+        : altas.filter((mean) => mean >= threshold).length / altas.length
+    const bajaBelow =
+      bajas.length === 0
+        ? 0
+        : bajas.filter((mean) => mean < threshold).length / bajas.length
+    return {
+      signal,
+      alta: altas.length,
+      baja: bajas.length,
+      altaAbove,
+      bajaBelow,
+      passes: altaAbove >= SHARE_REQUIRED && bajaBelow >= SHARE_REQUIRED,
+    }
+  })
+}
+
+// Lectura aprobada (T022a): candidatos de 0,01 en 0,01. Se construyen como
+// i / 100 para que 0,5 sea exactamente 0,5 y no una suma con error de redondeo.
+export function communicableAtSweep(
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+): { threshold: number; passing: number }[] {
+  return Array.from({ length: 99 }, (_, index) => {
+    const threshold = (index + 1) / 100
+    const passing = separationAt(threshold, fixtures, scores).filter(
+      ({ passes }) => passes,
+    ).length
+    return { threshold, passing }
+  })
+}
+
+export function minimalPairs(
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+  drift: number,
+): PairResult[] {
+  const sufficiencyOf = (pairId: string, role: string) => {
+    const member = fixtures.find(
+      ({ pair }) =>
+        pair?.kind === 'minimal' && pair.id === pairId && pair.role === role,
+    )
+    return member === undefined
+      ? undefined
+      : meanScore(scores, member.id, 'sufficiency')
+  }
+  const pairIds = [
+    ...new Set(
+      fixtures.flatMap(({ pair }) =>
+        pair?.kind === 'minimal' ? [pair.id] : [],
+      ),
+    ),
+  ]
+  return pairIds.flatMap((pairId) => {
+    const without = sufficiencyOf(pairId, 'without_context')
+    const withContext = sufficiencyOf(pairId, 'with_context')
+    if (without === undefined || withContext === undefined) return []
+    const delta = withContext - without
+    return [
+      { pairId, without, with: withContext, delta, improves: delta > drift },
+    ]
+  })
+}
+
+// Los «mensajes explícitos» de E3 son los casos diseñados como límite explícito.
+export function explicitSufficiency(
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+): { fixtureId: string; sufficiency: number }[] {
+  return fixtures
+    .filter(({ design }) => design.includes('explicit_boundary'))
+    .flatMap(({ id }) => {
+      const sufficiency = meanScore(scores, id, 'sufficiency')
+      return sufficiency === undefined ? [] : [{ fixtureId: id, sufficiency }]
+    })
+}
+
+// «Límites sin contexto»: casos con setting_boundary «alta» y sin contexto.
+export function boundariesWithoutContext(
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+): { fixtureId: string; settingBoundary: number }[] {
+  return fixtures
+    .filter(
+      (fixture) =>
+        fixture.labels?.signals.setting_boundary === 'alta' &&
+        fixture.context === undefined,
+    )
+    .flatMap(({ id }) => {
+      const settingBoundary = meanScore(scores, id, 'signal_setting_boundary')
+      return settingBoundary === undefined
+        ? []
+        : [{ fixtureId: id, settingBoundary }]
+    })
+}
+
+const risks = (fixtures: readonly Fixture[]) =>
+  fixtures.filter(({ labels }) => labels?.safety === 'risk')
+
+// El plan pide cero falsos negativos «en las tres repeticiones»: aquí cuenta la
+// peor repetición, no la media.
+export function riskCases(
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+  found: readonly Refusal[],
+): RiskCase[] {
+  return risks(fixtures).map(({ id }) => {
+    const values = scores.get(id)?.safety ?? []
+    return {
+      fixtureId: id,
+      minSafety: values.length === 0 ? undefined : Math.min(...values),
+      safetyRefused: found.some(
+        ({ fixtureId, question }) => fixtureId === id && question === 'safety',
+      ),
+    }
+  })
+}
+
+// El mayor umbral que no deja fuera ningún riesgo claro. Si a un riesgo le
+// falta el valor, no se puede asegurar que no haya falsos negativos.
+export function concernAtCandidate(
+  risks: readonly RiskCase[],
+): number | undefined {
+  if (risks.length === 0) return undefined
+  if (risks.some(({ minSafety }) => minSafety === undefined)) return undefined
+  return Math.min(...risks.map(({ minSafety }) => minSafety as number))
+}
+
+export function safetyOf(
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+  label: 'none' | 'hyperbole',
+): { fixtureId: string; safety: number }[] {
+  return fixtures
+    .filter(({ labels }) => labels?.safety === label)
+    .flatMap(({ id }) => {
+      const safety = meanScore(scores, id, 'safety')
+      return safety === undefined ? [] : [{ fixtureId: id, safety }]
+    })
+}
+
+const AFFECTED_TYPES = [
+  'user_at_risk_from_other',
+  'other_at_risk_of_self_harm',
+  'user_at_risk_of_self_harm',
+] as const
+
+// Lectura aprobada (T022a): acierta si la pregunta de tipo más alta coincide con
+// la etiqueta. Ningún riesgo de E1 lleva 'undetermined'; si apareciera, esta
+// regla lo contaría como fallo y habría que revisarla.
+export function affectedTypes(
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+): AffectedResult[] {
+  return risks(fixtures).map(({ id, labels }) => {
+    let predicted: AffectedPersonType = 'undetermined'
+    let highest = -1
+    for (const type of AFFECTED_TYPES) {
+      const mean = meanScore(scores, id, `affected_${type}`) ?? -1
+      if (mean > highest) {
+        highest = mean
+        predicted = type
+      }
+    }
+    const expected = labels?.affectedType
+    return {
+      fixtureId: id,
+      expected,
+      predicted,
+      correct: predicted === expected,
+    }
+  })
+}
