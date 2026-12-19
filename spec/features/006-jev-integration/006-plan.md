@@ -698,11 +698,27 @@ Inferencias **[I]**, con un solo caso:
 - Mismo cuerpo, coste exactamente a la mitad: unos 1.860 tokens a 0,021 $ y a 0,042 $ por millón. El alias se cobra al precio anterior, así que hoy no apunta a 1.16.0. A cuál apunta sigue sin observarse.
 - Las probabilidades de `e1-01` cambian bastante entre el alias y 1.16.0: `signal_literal_meaning` 0,62 → 0,89; `signal_inviting_initiative` 0,38 → 0,13; `signal_requesting_space` 0,34 → 0,13; `sufficiency` 0,04 → 0,02. La variación documentada entre repeticiones es mucho menor (`jev.md` §3.5), lo que apunta a una diferencia de versión. Con un caso y una repetición no se puede generalizar ni decir cuál acierta más.
 
-**Pregunta abierta para después del día 2:** si la ejecución base (T022) y los umbrales de `PolicyConfig` deben usar el alias, que se mueve con cada lanzamiento, o un ID versionado fijo. Es una decisión del plan y no se toma en T021.
+**Día 2 (G2 autorizada, 2026-12-19):** la misma orden que el día 1, con `--label e8-day2`; mismos casos, brazo, repetición y topes. Informe: `evals/jev/reports/e8-day2-2026-12-19T08-18-03.685Z.json`. Terminó con `halted: max_requests` (código 2), lo esperado.
 
-**Pendiente para cerrar T021:**
+| Dato | Día 1 (2026-12-18) | Día 2 (2026-12-19) |
+|---|---|---|
+| Estado | 3 × 200 | 3 × 200 |
+| `model` / `observedVersion` | `typesafe-ai/jev` / sin versión | `typesafe-ai/jev` / sin versión |
+| Coste informado | 0,000235536 $ | 0,000235536 $, idéntico |
+| Latencia (`e1-01`, `e1-02`, `e1-06`) | 1.358, 326 y 218 ms | 1.041, 195 y 182 ms |
 
-- Repetir otro día con los mismos casos y comparar.
+Comparación de las 45 probabilidades (3 casos × 15 preguntas): 22 iguales y 23 distintas; la diferencia máxima es 0,03 y la media, unos 0,008. Ninguna se acerca al umbral de deriva mínimo de E2 (0,10) y la media encaja con la variación documentada entre repeticiones (`jev.md` §3.5). El runner aún no calcula estados, así que no se comparan.
+
+Inferencias **[I]**, con 3 casos y una repetición por día:
+
+- El alias no cambió de versión entre los dos días: el coste es idéntico hasta la última cifra informada y corresponde al precio de 0,042 $; además, las diferencias son del tamaño del ruido.
+- En `e1-01`, el salto entre el alias y 1.16.0 (hasta 0,27) es unas nueve veces la mayor diferencia entre días (0,03). Refuerza que la diferencia del día 1 era de versión, aunque sigue siendo un solo caso.
+
+**Pregunta abierta, ya con el día 2 hecho:** si la ejecución base (T022) y los umbrales de `PolicyConfig` deben usar el alias, que se mueve con cada lanzamiento, o un ID versionado fijo. Es una decisión del plan y no se toma en T021.
+
+**Cierre de T021:**
+
+- Repetición otro día con los mismos casos: hecha (día 2, arriba).
 - `criteria` **no se prueba** (decisión de la autora, 2026-12-18): probarlo obligaría a cambiar cómo el adaptador construye las preguntas, y los criterios ya viajan dentro de `instructions` con las 15 respuestas recibidas. No cambia el diseño.
 
 ## 9. Decisiones aprobadas (2026-10-16)
@@ -736,7 +752,7 @@ Inferencias **[I]**, con un solo caso:
 | 8 | `006-spec.md` §1 | Hecho (2026-10-16) |
 | V1 | `jev.md` §1, §3.4, §3.5, §5.1 y §13, con fecha | Hecho (2026-10-16) |
 | Sincronización previa al bloque A | `jev.md` §3.1, §8.4, §8.7, §10 (puntos 4, 6, 10), §10.1, §11 (E8) y §13; `006-spec.md` §3, §4, criterios y «Provisional y pendiente»; `005-plan.md` §3.6 (`readingsNeeded`) | Hecho (2026-10-16) |
-| E8 | `jev.md` §1, §3.5, §4 | Día 1 registrado (2026-12-18, §8.5); falta el día 2 |
+| E8 | `jev.md` §1, §3.5, §4 | Hecho: día 1 (2026-12-18) y día 2 (2026-12-19), §8.5 |
 
 ## References
 
