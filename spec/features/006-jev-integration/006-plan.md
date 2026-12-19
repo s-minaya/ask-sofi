@@ -815,6 +815,8 @@ Lectura según T022b: el umbral común es lo que impide cumplir E2 en nueve señ
 - Brazo español (solo informa): 8 de 10; no separan `expressing_disappointment` ni `indirect_hint`.
 - Tramos frágiles **[I]**: `literal_meaning` (una centésima), `expressing_disappointment` (0,39–0,44), `indirect_hint` (0,59–0,64) e `inviting_initiative` (desde 0,04, con 4 casos `alta`). Al elegir valores en T027 conviene no tomar el borde del tramo sin mirarlo, y `011` debe validarlos con casos nuevos.
 
+**Decisión de la autora (2026-12-19):** el criterio de E4 (§5.2) se mide contra umbrales fijados **antes** de ejecutarlo. Por eso los `communicableAt` de `sarcastic_tone` e `indirect_hint` se eligen en T022e, dentro de su tramo y con su procedencia, antes de T023. El resto de valores sigue en T027.
+
 ## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19)
 
 1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía.

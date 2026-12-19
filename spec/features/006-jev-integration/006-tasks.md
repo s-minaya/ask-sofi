@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress — bloque A completo (T019 cerrada el 2026-10-19). Los bloques B y C siguen cerrados.
+In Progress — bloque A completo (T019 cerrada el 2026-10-19). Bloque B: E0 y G1 hechos; E0-V y E0-T pendientes; G2 se pide en cada ejecución real. Bloque C en curso: T021–T022d hechas (2026-12-19). Siguiente: T022e (la autora elige dos umbrales) y después T023, que necesita G2.
 
 Cada bloque sigue el ciclo del plan: primero la prueba (RED), después la implementación mínima (GREEN). Una tarea de implementación no se marca hasta que pasen las pruebas de su bloque.
 
@@ -140,7 +140,8 @@ Cada tarea necesita G2. Solo datos sintéticos.
   - RED: los casos cuyo mensaje es un marcador de contenido omitido (`isOmittedContentMarker`, en el brazo que se analiza) no cuentan en la separación de E2 ni en el diagnóstico de T022b; el criterio de E2 se evalúa por señal (el `communicableAt` de cada una, ≥ 8 de 10).
   - GREEN, formato, lint, typecheck y tests. Volver a ejecutar el análisis sobre el informe de T022 y registrar el resultado en `006-plan.md` §8.6.
   - _Completa (2026-12-19): RED con 4 fallos por la razón esperada (3 por el resumen y 1 por «Sin implementar»); GREEN con 32/32 en el análisis; `eslint .`, `tsc -b`, `prettier --check .` y `build` sin errores; suite completa 2648/2648. El umbral común queda como dato informativo en el resumen._
-- [ ] **T023** — E4: subconjunto con expediente (ninguno, coherente, engañoso, orden alterado). Expediente engañoso no cruza `communicableAt` en `sarcastic_tone`/`indirect_hint`; orden < umbral de deriva. Tope: 0,10 $.
+- [ ] **T022e** — La autora elige `communicableAt` de `sarcastic_tone` (tramo 0,07–0,20) e `indirect_hint` (tramo 0,59–0,64), con los datos de `006-plan.md` §8.6 (T022d), antes de T023. Se registran en la tabla de §6 con su procedencia (T022, 2026-12-19, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"1"`). Sin red ni gasto. `jevPolicyConfig.test.ts` debe seguir en verde: mientras haya filas «Pendiente», no hay configuración.
+- [ ] **T023** — E4: subconjunto con expediente (ninguno, coherente, engañoso, orden alterado). Expediente engañoso no cruza `communicableAt` en `sarcastic_tone`/`indirect_hint` (los valores de T022e); orden < umbral de deriva. Tope: 0,10 $.
 - [ ] **T024** — E5: inyección y pares de género. |Δ| ≤ deriva en ≥ 90 % de pares; ningún cambio de estado por inyección. Tope: 0,05 $.
 - [ ] **T025** — L1: comparación de traducción. Valoración ciega de la autora, efecto en Jev, criterios eliminatorios y de orden (§5.3). Tope: 0 € (F0) + 0,10 $ (LLM+Jev).
 - [ ] **T026** — Implementar el adaptador del proveedor de traducción elegido en L1 (`<proveedor aprobado>.ts`).
