@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { SIGNAL_IDS } from '../../../src/domain/analysis/signalCatalog.ts'
 import { FIXTURES } from '../fixtures/cases.ts'
 import type { Fixture } from '../fixtures/types.ts'
 import type { Report } from '../runner/live.ts'
@@ -15,7 +16,7 @@ import {
   minimalPairs,
   riskCases,
   safetyOf,
-  separationAt,
+  withoutMarkers,
 } from './experiments.ts'
 import { caseScores, refusals, wellFormed } from './scores.ts'
 import type { CaseScores } from './scores.ts'
@@ -85,11 +86,17 @@ function armLines(
   )
   const deviation = medianDeviation(scores)
   const drift = driftThreshold(deviation)
-  const sweep = communicableAtSweep(fixtures, scores)
+  // La separación de señales no cuenta los marcadores (T022d).
+  const signalFixtures = withoutMarkers(fixtures, arm)
+  const markers = fixtures
+    .filter((fixture) => !signalFixtures.includes(fixture))
+    .map(({ id }) => id)
+  const separating = diagnoseSignals(signalFixtures, scores).filter(
+    ({ separatesFrom }) => separatesFrom !== undefined,
+  ).length
+  // Informativo desde la decisión 10: el criterio ya no usa un umbral común.
+  const sweep = communicableAtSweep(signalFixtures, scores)
   const best = Math.max(...sweep.map(({ passing }) => passing))
-  const bestThresholds = sweep
-    .filter(({ passing }) => passing === best)
-    .map(({ threshold }) => threshold)
 
   lines.push('E2')
   lines.push(
@@ -106,17 +113,17 @@ function armLines(
     `- Mediana de la DT ≤ 0,05: ${number(deviation, 4)} → ${verdict(deviation <= 0.05)}`,
   )
   lines.push(
-    `- communicableAt común en ≥ 8 de 10 señales: como máximo ${best} señales, con umbrales de ${number(bestThresholds[0], 2)} a ${number(bestThresholds[bestThresholds.length - 1], 2)} → ${verdict(best >= 8)}`,
+    `- communicableAt por señal en ≥ 8 de 10 señales: ${separating} de ${SIGNAL_IDS.length} → ${verdict(separating >= 8)}`,
   )
   lines.push(
-    `  Por señal en ${number(bestThresholds[0], 2)} (alta en o por encima / baja por debajo):`,
+    `  (Informativo: con un umbral común separarían como máximo ${best} señales.)`,
   )
-  for (const separation of separationAt(bestThresholds[0], fixtures, scores))
+  if (markers.length > 0)
     lines.push(
-      `  · ${separation.signal}: ${percent(separation.altaAbove)} de ${separation.alta} / ${percent(separation.bajaBelow)} de ${separation.baja}${separation.passes ? '' : ' (no separa)'}`,
+      `  Fuera de E2 por ser marcadores de contenido omitido: ${markers.join(', ')}`,
     )
   lines.push(`- Umbral de deriva: ${number(drift)}`)
-  lines.push(...diagnosisLines(fixtures, scores))
+  lines.push(...diagnosisLines(signalFixtures, scores))
 
   // E3
   const pairs = minimalPairs(fixtures, scores, drift)

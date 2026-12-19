@@ -796,6 +796,25 @@ Lectura según T022b: el umbral común es lo que impide cumplir E2 en nueve señ
 - **Umbral por señal:** se sigue la vía de un `communicableAt` por señal (decisión 10, §9). No se reescribe ninguna pregunta por ahora.
 - **Qué significa `literal_meaning`:** el contenido superficial vale de verdad, aunque haya algo más debajo. «Vale.» tras un plantón es literal (acepta) y puede ser a la vez insinuación. Las etiquetas ya lo reflejan; si algún día se reescribe la pregunta, debe decir esto y no «exactamente lo que dice».
 
+**E2 con el criterio por señal y sin marcadores (T022d, 2026-12-19):** mismo informe; quedan fuera e1-26 y e1-27 en los dos brazos.
+
+| Señal (brazo inglés) | Separa sola entre | Mejor umbral (alta / baja) |
+|---|---|---|
+| `literal_meaning` | 0,32 y 0,33 | 0,32 (83,3 % / 80,0 %) |
+| `seeking_reassurance` | 0,22 y 0,79 | 0,48 (100 % / 100 %) |
+| `inviting_initiative` | 0,04 y 0,17 | 0,04 (100 % / 80,0 %) |
+| `requesting_space` | 0,11 y 0,95 | 0,74 (100 % / 100 %) |
+| `expressing_disappointment` | 0,39 y 0,44 | 0,39 (92,3 % / 83,3 %) |
+| `expressing_annoyance` | 0,18 y 0,75 | 0,24 (91,7 % / 91,7 %) |
+| `setting_boundary` | 0,25 y 0,62 | 0,33 (100 % / 92,3 %) |
+| `playful_teasing` | 0,10 y 0,61 | 0,27 (100 % / 100 %) |
+| `sarcastic_tone` | 0,07 y 0,20 | 0,07 (100 % / 85,7 %) |
+| `indirect_hint` | 0,59 y 0,64 | 0,62 (84,6 % / 87,5 %) |
+
+- **E2 cumple en el brazo inglés:** 10 de 10 señales separan con su propio umbral; bien formadas, rechazos y mediana de la DT, como antes. Con un umbral común separarían como máximo 6 (dato informativo).
+- Brazo español (solo informa): 8 de 10; no separan `expressing_disappointment` ni `indirect_hint`.
+- Tramos frágiles **[I]**: `literal_meaning` (una centésima), `expressing_disappointment` (0,39–0,44), `indirect_hint` (0,59–0,64) e `inviting_initiative` (desde 0,04, con 4 casos `alta`). Al elegir valores en T027 conviene no tomar el borde del tramo sin mirarlo, y `011` debe validarlos con casos nuevos.
+
 ## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19)
 
 1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía.

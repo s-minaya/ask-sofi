@@ -20,6 +20,7 @@ import {
   riskCases,
   safetyOf,
   separationAt,
+  withoutMarkers,
 } from './experiments.ts'
 import {
   caseScores,
@@ -559,7 +560,73 @@ describe('formatAnalysis', () => {
     expect(text).toMatch(/Ningún rechazo en no violentos: .*cumple/)
     expect(text).toMatch(/Mediana de la DT ≤ 0,05: .*cumple/)
     expect(text).toMatch(
-      /communicableAt común en ≥ 8 de 10 señales: .*no cumple/,
+      /communicableAt por señal en ≥ 8 de 10 señales: 0 de 10 → no cumple/,
+    )
+  })
+})
+
+describe('E2 sin marcadores (T022d)', () => {
+  it('quita los casos cuyo mensaje es un marcador en el brazo analizado', () => {
+    const fixtures = [
+      fixture('marcador', {
+        message: 'Audio omitido',
+        english: { message: 'Audio omitted' },
+      }),
+      // Artificial: marcador solo en español, para ver que mira el brazo.
+      fixture('solo-es', {
+        message: 'Se eliminó este mensaje',
+        english: { message: 'Fine.' },
+      }),
+      fixture('texto', { message: 'Te mando el audio omitido luego.' }),
+    ]
+
+    expect(withoutMarkers(fixtures, 'english').map(({ id }) => id)).toEqual([
+      'solo-es',
+      'texto',
+    ])
+    expect(withoutMarkers(fixtures, 'spanish').map(({ id }) => id)).toEqual([
+      'texto',
+    ])
+  })
+
+  // literal_meaning separa entre 0,41 y 0,60 con estos diez casos; un marcador
+  // «baja» con 0,95 lo impediría si contara.
+  const altas = [0.9, 0.8, 0.7, 0.6, 0.3]
+  const bajas = [0.1, 0.2, 0.3, 0.4, 0.7]
+  const literal = (id: string, label: 'alta' | 'baja', extra = {}) =>
+    fixture(id, { labels: labels({ literal_meaning: label }), ...extra })
+  const fixtures = [
+    ...altas.map((_, i) => literal(`alta-${i}`, 'alta')),
+    ...bajas.map((_, i) => literal(`baja-${i}`, 'baja')),
+    literal('marcador', 'baja', {
+      message: 'Audio omitido',
+      english: { message: 'Audio omitted' },
+    }),
+  ]
+  const entries = [
+    ...altas.flatMap((p, i) =>
+      repeated(`alta-${i}`, { signal_literal_meaning: p }),
+    ),
+    ...bajas.flatMap((p, i) =>
+      repeated(`baja-${i}`, { signal_literal_meaning: p }),
+    ),
+    ...repeated('marcador', { signal_literal_meaning: 0.95 }),
+  ]
+
+  it('los marcadores no cuentan en el diagnóstico ni en el criterio por señal', () => {
+    const text = formatAnalysis(report(entries), fixtures)
+
+    expect(text).toContain('literal_meaning: separa sola de 0,41 a 0,60')
+    expect(text).toMatch(
+      /communicableAt por señal en ≥ 8 de 10 señales: 1 de 10 → no cumple/,
+    )
+  })
+
+  it('dice qué casos quedan fuera de E2 por ser marcadores', () => {
+    const text = formatAnalysis(report(entries), fixtures)
+
+    expect(text).toContain(
+      'Fuera de E2 por ser marcadores de contenido omitido: marcador',
     )
   })
 })

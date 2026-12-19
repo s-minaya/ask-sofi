@@ -1,9 +1,11 @@
+import { isOmittedContentMarker } from '../../../src/domain/analysis/analysisInput.ts'
 import {
   SIGNAL_IDS,
   type AffectedPersonType,
   type SignalId,
 } from '../../../src/domain/analysis/signalCatalog.ts'
 import type { Fixture } from '../fixtures/types.ts'
+import type { Arm } from '../runner/plan.ts'
 import { meanOf, standardDeviation } from './scores.ts'
 import type { CaseScores, Refusal } from './scores.ts'
 
@@ -141,6 +143,21 @@ export function communicableAtSweep(
     ).length
     return { threshold, passing }
   })
+}
+
+// Con un marcador de contenido omitido la política nunca comunica señales
+// (005, paso 4), así que esos casos no cuentan en E2 (006-plan §5.2, §8.6). Se
+// mira el texto que se envió en cada brazo.
+export function withoutMarkers(
+  fixtures: readonly Fixture[],
+  arm: Arm,
+): Fixture[] {
+  return fixtures.filter(
+    (fixture) =>
+      !isOmittedContentMarker(
+        arm === 'english' ? fixture.english.message : fixture.message,
+      ),
+  )
 }
 
 export type Misplaced = {
