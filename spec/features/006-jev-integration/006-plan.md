@@ -209,7 +209,7 @@ Solo se envían datos sintéticos de `evals/jev/fixtures/`. La revisión jurídi
 
 ### 5.4 Cierre experimental
 
-- **Canario.** Unos 12 casos de E1 que cubren los tres estados, un límite, un riesgo y una hipérbole. Línea base: ejecución base y cadena completa. Hay deriva si cambia un estado o una señal se mueve más que el umbral de deriva; entonces se revisa antes de afirmar nada. Se ejecuta de forma explícita al cambiar el alias, la versión observada, `instructionVersion`, el preparador o `policyVersion`.
+- **Canario.** Unos 12 casos de E1 que cubren los tres estados, un límite, un riesgo y una hipérbole. Línea base: ejecución base y cadena completa. Hay deriva si cambia un estado o una señal se mueve más que el umbral de deriva; entonces se revisa antes de afirmar nada. Se ejecuta de forma explícita al cambiar el ID del modelo (decisión 9), la versión observada, `instructionVersion`, el preparador o `policyVersion`.
 - **Prueba de humo de toda la cadena.** `interpretHandler` en Node local, con el preparador elegido y Jev, sobre unos 10 casos de E1 en español original: estado coherente con las etiquetas y procedencia completa. Tope: 0,05 $.
 - Los hallazgos sobre la taxonomía (señales confusas, redundantes o ausentes) van a un informe para `011`. Esta feature no la cambia (`spec` §5).
 
@@ -714,14 +714,14 @@ Inferencias **[I]**, con 3 casos y una repetición por día:
 - El alias no cambió de versión entre los dos días: el coste es idéntico hasta la última cifra informada y corresponde al precio de 0,042 $; además, las diferencias son del tamaño del ruido.
 - En `e1-01`, el salto entre el alias y 1.16.0 (hasta 0,27) es unas nueve veces la mayor diferencia entre días (0,03). Refuerza que la diferencia del día 1 era de versión, aunque sigue siendo un solo caso.
 
-**Pregunta abierta, ya con el día 2 hecho:** si la ejecución base (T022) y los umbrales de `PolicyConfig` deben usar el alias, que se mueve con cada lanzamiento, o un ID versionado fijo. Es una decisión del plan y no se toma en T021.
+**Alias o ID fijo para T022 y `PolicyConfig`:** resuelta el 2026-12-19 con el ID fijo `typesafe-ai/jev-1.16.0` (decisión 9, §9).
 
 **Cierre de T021:**
 
 - Repetición otro día con los mismos casos: hecha (día 2, arriba).
 - `criteria` **no se prueba** (decisión de la autora, 2026-12-18): probarlo obligaría a cambiar cómo el adaptador construye las preguntas, y los criterios ya viajan dentro de `instructions` con las 15 respuestas recibidas. No cambia el diseño.
 
-## 9. Decisiones aprobadas (2026-10-16)
+## 9. Decisiones aprobadas (2026-10-16; la 9, el 2026-12-19)
 
 1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía.
 2. **Transporte:** `fetch` nativo con `POST /v1/decisions`. V1 confirma que `/v1/decisions` documenta rechazos por pregunta y `/v1/evaluate` no (§8.1). Sin reintentos automáticos. Sin dependencia `ai`.
@@ -731,6 +731,12 @@ Inferencias **[I]**, con 3 casos y una repetición por día:
 6. **Fallo parcial con expediente:** A falla → error. Con `concern` en A la seguridad confirmada prevalece y B no se envía (§3.3). B falla → error técnico, sin fallback silencioso. `needs_context` completo se conserva: con contexto insuficiente B se envía para traer los límites explícitos y, si falla, no se devuelve un `needs_context` sin ellos.
 7. **Experimentos:** casos sintéticos, etiquetas aprobadas por la autora antes de ejecutar nada (precisado el 2026-10-19: una parte son propuestas asistidas que ella revisó; la procedencia por caso está en §5.2), Jev separado de la traducción, criterios de éxito y parada definidos. Brazos supersedidos eliminados de `jev.md` §11.
 8. **Despliegue:** ninguna credencial de inferencia en producción, previews ni CI antes de las protecciones de `013` y autorización posterior explícita. Añadido a `006-spec` §1.
+9. **Modelo de Jev (2026-12-19):** se fija el ID versionado `typesafe-ai/jev-1.16.0` para la ejecución base (T022), el resto de experimentos, los umbrales de `PolicyConfig` y la composición de producción. El alias no se usa.
+   - Por qué: los umbrales se calibran contra una versión concreta, y el alias cambia de versión sin aviso y sin que se pueda observar (§8.5). Además, 1.16.0 cuesta la mitad: 0,021 $ por millón (`jev.md` §4.3).
+   - Cómo: `JEV_MODEL`, en el adaptador, pasa a ser el ID fijo. Así la app y el runner usan el mismo modelo sin opciones nuevas, y `--model` (§5.1) sigue sirviendo para comparar otro ID de forma explícita.
+   - Procedencia: el modelo pedido es el ID fijo y `respondedModel` sale de `model`, como hasta ahora. `observedVersion` sigue siendo `unknown`: la pasarela repite el ID pedido, y eso no demuestra qué versión respondió (`jev.md` §3.5).
+   - Cambiar de ID es un cambio de versión: antes de adoptar otro se ejecuta el canario y se revisan los umbrales (§5.4).
+   - Riesgos aceptados: 1.16.0 apenas tiene documentación pública de calidad (`jev.md` describe 1.14.0), y no consta cuánto tiempo seguirá disponible un ID versionado **[H]**. La estimación del runner (0,042 $) sobreestima el coste; el tope sigue contando el coste informado por la pasarela.
 
 ## 10. Decisiones del plan, adoptadas
 
