@@ -50,7 +50,7 @@ Fuentes que no se repiten aquí: alcance y flujo conceptual en `roadmap.md` §9;
 - Un rechazo, una ausencia, un tipo incorrecto o un valor no finito en una pregunta se traducen a ausencia o a respuesta inválida según `005`; nunca a `0` ni a `false`. El rechazo de la pregunta de seguridad deja la seguridad sin evaluar.
 - No hay fallback a otro modelo, a un LLM ni al fake.
 - Los fallos de la pasarela (402, 403, 429), los tiempos de espera y los errores de red se traducen a errores de `005`, sin mostrar mensajes del proveedor. No hay reintentos automáticos: el error indica `retryable` y reintentar es una acción de la persona (`005` §7, `007`).
-- Se registran el alias pedido y el modelo que respondió. La versión de Jev se registra solo si se observa realmente en la respuesta; si no, se guarda el valor literal `unknown`, nunca una versión inferida.
+- Se registran el modelo pedido y el modelo que respondió. La versión de Jev se registra solo si se observa realmente en la respuesta; si no, se guarda el valor literal `unknown`, nunca una versión inferida.
 
 ### 4. Servidor
 
@@ -68,7 +68,7 @@ Fuentes que no se repiten aquí: alcance y flujo conceptual en `roadmap.md` §9;
 - Cada experimento deja un informe reproducible con fecha, versión observada del modelo, versión de las instrucciones y configuración.
 - Comparar entradas en español, en inglés o en ambos informa a la autora, pero no cambia por sí solo el envío en inglés.
 - A partir de E2, E3 y E6 se proponen valores provisionales de `PolicyConfig` con su procedencia (experimento, fecha y modelo observado) y un nuevo `policyVersion`. Se registran en el plan (`jev.md` §12). No se fija ningún valor sin base experimental.
-- Un conjunto canario de entradas sintéticas permite detectar cambios de comportamiento cuando cambian el alias o las instrucciones. Se ejecuta de forma explícita.
+- Un conjunto canario de entradas sintéticas permite detectar cambios de comportamiento cuando cambian el modelo pedido o las instrucciones. Se ejecuta de forma explícita.
 - Los hallazgos sobre señales mal definidas, redundantes o ausentes se documentan para `011`; esta feature no cambia la taxonomía.
 
 ### 6. Pruebas
@@ -82,7 +82,7 @@ Fuentes que no se repiten aquí: alcance y flujo conceptual en `roadmap.md` §9;
 ### Preparación
 
 - [ ] E0 está resuelto, y el límite de gasto, aprobado y aplicado antes de la primera llamada real.
-- [ ] `jev.md` recoge, con fecha, el alias y la versión observados, los precios, los límites y el formato de rechazos usados.
+- [ ] `jev.md` recoge, con fecha, el modelo pedido y la versión observada, los precios, los límites y el formato de rechazos usados.
 - [ ] Las condiciones de privacidad de cada ruta están verificadas y documentadas antes de enviar datos.
 
 ### Preparación lingüística
@@ -98,7 +98,7 @@ Fuentes que no se repiten aquí: alcance y flujo conceptual en `roadmap.md` §9;
 - [x] Las preguntas de seguridad y suficiencia nunca reciben datos del expediente.
 - [x] Con el expediente autorizado pero sin respuestas concretas no se pide evaluación con expediente y `profileUsed` es `false`.
 - [x] 402, 403, 429, tiempos de espera y errores de red producen errores de `005` sin texto del proveedor, sin fallback y sin reintentos automáticos.
-- [x] La procedencia registra alias, modelo que respondió, versión observada o `unknown`, versión de las instrucciones y preparación lingüística usada.
+- [x] La procedencia registra modelo pedido, modelo que respondió, versión observada o `unknown`, versión de las instrucciones y preparación lingüística usada.
 
 ### Servidor y experimentos
 
@@ -122,9 +122,11 @@ Fuentes que no se repiten aquí: alcance y flujo conceptual en `roadmap.md` §9;
 
 **Provisional:** los valores de `PolicyConfig` que proponga esta feature; las instrucciones de cada pregunta.
 
-**Pendiente de evaluar (en esta feature, con autorización):** proveedor de traducción y su fidelidad; estructura del estado y selección de áreas del expediente (E4); comportamiento de la suficiencia (E3) y de la seguridad ante hipérboles (E6); robustez ante inyección y cambios de género (E5); posibilidad de fijar o ver la versión de Jev (E8).
+**Pendiente de evaluar (en esta feature, con autorización):** proveedor de traducción y su fidelidad; estructura del estado y selección de áreas del expediente (E4); comportamiento de la suficiencia (E3) y de la seguridad ante hipérboles (E6); robustez ante inyección y cambios de género (E5).
 
-**Decididos en el plan (aprobados el 2026-10-16, `006-plan.md` §9):** transporte (`POST /v1/decisions` con `fetch`, sin reintentos automáticos); opciones de enrutado y privacidad de cada petición; presupuesto (0 € autorizados hasta que la autora apruebe una cifra).
+**Evaluado:** E8 (2026-12-18 y 2026-12-19, `006-plan.md` §8.5). La versión de Jev se puede fijar con un ID versionado, pero la respuesta no la trae, así que no se observa.
+
+**Decididos en el plan (aprobados el 2026-10-16, `006-plan.md` §9):** transporte (`POST /v1/decisions` con `fetch`, sin reintentos automáticos); opciones de enrutado y privacidad de cada petición; presupuesto (0 € autorizados hasta que la autora apruebe una cifra). El 2026-12-19, el modelo: ID fijo `typesafe-ai/jev-1.16.0` (decisión 9).
 
 **Pendiente de decisión de la autora:**
 
