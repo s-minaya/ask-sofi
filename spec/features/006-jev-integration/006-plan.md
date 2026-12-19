@@ -778,9 +778,16 @@ Inferencias **[I]** a partir de los casos mal situados en 0,39, sin cambiar ning
 - Varios tramos son estrechos o muy bajos (`expressing_disappointment` 0,39–0,44; `indirect_hint` 0,57–0,64; `inviting_initiative` desde 0,04), y en las señales con 4 casos `alta` un solo caso mueve 25 puntos **[I]**.
 - Brazo español (solo informa): no separan `literal_meaning`, `expressing_disappointment` ni `indirect_hint`.
 
-Lectura según T022b, pendiente de decisión de la autora: el umbral común es lo que impide cumplir E2 en nueve señales (un umbral por señal sería un cambio de `005`, `005-spec` «Provisional»), y `literal_meaning` es la candidata a la nueva redacción de §5.2.
+Lectura según T022b: el umbral común es lo que impide cumplir E2 en nueve señales (un umbral por señal sería un cambio de `005`, `005-spec` «Provisional»), y `literal_meaning` es la candidata a la nueva redacción de §5.2.
 
-## 9. Decisiones aprobadas (2026-10-16; la 9, el 2026-12-19)
+**Marcadores de contenido omitido (comprobado el 2026-12-19):** e1-26 («Audio omitido» / «Audio omitted») y e1-27 («Se eliminó este mensaje» / «This message was deleted») son marcadores para `isOmittedContentMarker`, en español y en inglés. Con un marcador, la política devuelve `needs_context` con suficiencia `insufficient` y ninguna señal (`analysisPolicy.ts`, paso 4; `analysisPolicy.test.ts` e `analysisInput.test.ts`, 84/84). Su `literal_meaning` nunca llega a comunicarse. Cálculo exploratorio fuera del módulo de análisis: sin esos dos casos, `literal_meaning` separa sola entre 0,32 y 0,33 en el brazo inglés (48 `alta` / 10 `baja`) y entre 0,31 y 0,45 en el español. Es un tramo de una centésima en inglés **[I]**.
+
+**Decisiones de la autora (2026-12-19):**
+
+- **Umbral por señal:** se sigue la vía de un `communicableAt` por señal (decisión 10, §9). No se reescribe ninguna pregunta por ahora.
+- **Qué significa `literal_meaning`:** el contenido superficial vale de verdad, aunque haya algo más debajo. «Vale.» tras un plantón es literal (acepta) y puede ser a la vez insinuación. Las etiquetas ya lo reflejan; si algún día se reescribe la pregunta, debe decir esto y no «exactamente lo que dice».
+
+## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19)
 
 1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía.
 2. **Transporte:** `fetch` nativo con `POST /v1/decisions`. V1 confirma que `/v1/decisions` documenta rechazos por pregunta y `/v1/evaluate` no (§8.1). Sin reintentos automáticos. Sin dependencia `ai`.
@@ -796,6 +803,10 @@ Lectura según T022b, pendiente de decisión de la autora: el umbral común es l
    - Procedencia: el modelo pedido es el ID fijo y `respondedModel` sale de `model`, como hasta ahora. `observedVersion` sigue siendo `unknown`: la pasarela repite el ID pedido, y eso no demuestra qué versión respondió (`jev.md` §3.5).
    - Cambiar de ID es un cambio de versión: antes de adoptar otro se ejecuta el canario y se revisan los umbrales (§5.4).
    - Riesgos aceptados: 1.16.0 apenas tiene documentación pública de calidad (`jev.md` describe 1.14.0), y no consta cuánto tiempo seguirá disponible un ID versionado **[H]**. La estimación del runner (0,042 $) sobreestima el coste; el tope sigue contando el coste informado por la pasarela.
+10. **Umbral de comunicación por señal (2026-12-19):** `signals.communicableAt` deja de ser un valor común y pasa a ser uno por señal. Es el crecimiento de `PolicyConfig` que prevé `005-spec` («Provisional») y que este plan anunciaba en §6.
+    - Por qué: en T022b, nueve señales separan cada una con su propio umbral, pero sus tramos no se solapan (de 0,04–0,17 en `inviting_initiative` a 0,57–0,64 en `indirect_hint`), así que ningún valor común llega a 8 de 10 (§8.6).
+    - Riesgo aceptado: los umbrales se ajustan sobre los mismos 65 casos, con tramos estrechos y señales de solo 4 casos `alta`. Son provisionales y `011` debe validarlos con casos nuevos **[I]**.
+    - Cómo se aplica (cambios de `005`, criterio de E2, tabla de §6 y tareas): pendiente de aprobación de la autora.
 
 ## 10. Decisiones del plan, adoptadas
 
