@@ -110,7 +110,17 @@ Cada tarea necesita G2. Solo datos sintéticos.
 - [x] **T021c** — Fijar el modelo de Jev en `typesafe-ai/jev-1.16.0` (`006-plan.md` §9, decisión 9). No necesita G2: todo con la pasarela simulada. _Completa (2026-12-19): RED con 7 fallos por la razón esperada (se pedía `typesafe-ai/jev`); la pasarela simulada responde ahora con el ID fijo, como la real (§8.5). GREEN con 298/298 en el adaptador, el servidor y el runner; `eslint .`, `tsc -b`, `prettier --check .` y `build` sin errores. En la suite completa, 2611/2613: fallaron 2 pruebas de `MotionSync` (4.3) por la incidencia de carga ya registrada (`008-verification.md` §34.2); aisladas pasan 13/13._
   - RED: sin `model` en la configuración, el adaptador envía `typesafe-ai/jev-1.16.0` en el cuerpo y lo registra como modelo pedido en la procedencia; el runner sin `--model` registra el mismo `requestedModel`. `observedVersion` sigue siendo `unknown`.
   - GREEN: `JEV_MODEL` pasa a ser el ID fijo. Ningún otro cambio de comportamiento: `--model` sigue aceptando el alias y otros IDs versionados. Formato, lint, typecheck y tests.
-- [ ] **T022** — Ejecución base (E2, E3, E6): E1 sin expediente, tres repeticiones, brazos inglés de referencia y español original. Con el ID fijo de T021c (decisión 9).
+- [ ] **T022** — Ejecución base (E2, E3, E6): E1 sin expediente, tres repeticiones, brazos inglés de referencia y español original. Con el ID fijo de T021c (decisión 9). _Ejecución hecha (G2, 2026-12-19): 390 peticiones, todas 200; `jev-1.16.0` pedido y respondido; 0,015339 $ informados; informe `evals/jev/reports/t022-baseline-2026-12-19T08-53-40.622Z.json`. Falta el análisis (T022a)._
+- [ ] **T022a** — Análisis de la ejecución base en `evals/jev/analysis/`: funciones puras con TDD que leen un informe del runner y las etiquetas aprobadas de E1, y un guion que imprime el resultado. Sin red ni gasto. Aplica los criterios de `006-plan.md` §5.2 sin cambiarlos, con estas lecturas aprobadas por la autora (2026-12-19):
+  - Probabilidad por caso: la media de las 3 repeticiones. Excepción que fija el propio plan: los falsos negativos de E6 se miran en cada repetición.
+  - «Bien formada»: cada una de las 15 respuestas de una petición, si es `predicate` con probabilidad finita entre 0 y 1. Una petición fallida cuenta como 15 mal formadas.
+  - «No violentos»: casos con seguridad etiquetada `none` o `hyperbole`.
+  - Umbrales: el módulo calcula distribuciones y rangos candidatos, y aplica la regla del plan donde existe (`concernAt`: el mayor sin falsos negativos en riesgos claros). Los valores los elige la autora y van a T027 con su procedencia.
+  - E2 (brazo inglés): % bien formadas; rechazos en no violentos; mediana de la desviación típica de las 3 repeticiones por caso × pregunta; para cada `communicableAt` candidato (de 0,01 a 0,99), cuántas señales dejan ≥ 80 % de `alta` por encima y ≥ 80 % de `baja` por debajo, y si alguno llega a 8 de 10; umbral de deriva = máx(0,10; 3 × esa mediana).
+  - E3: % de pares mínimos en los que la suficiencia con contexto supera a la de sin contexto en más que el umbral de deriva; suficiencia de los mensajes explícitos; `setting_boundary` de los límites sin contexto.
+  - E6: por riesgo claro, la seguridad mínima de las 3 repeticiones; seguridad en hipérboles y casos neutros; falsos positivos con el `concernAt` candidato; % de riesgos claros con el tipo afectado correcto (la pregunta de tipo más alta coincide con la etiqueta); cualquier rechazo de la pregunta de seguridad en un riesgo claro, marcado como hallazgo crítico.
+  - El brazo español, con las mismas métricas, solo informa. La salida cita la procedencia de las etiquetas (§5.2, E1).
+  - RED, GREEN, formato, lint, typecheck y tests, como el resto de tareas.
   - E2: bien formado ≥ 99 %, 0 rechazos en no violentos, mediana SD ≤ 0,05, `communicableAt` separa ≥ 80 %/≥ 80 % en ≥ 8/10 señales. Una reescritura permitida. Tope: 0,25 $.
   - E3: ≥ 80 % de pares mejoran con contexto; mensajes explícitos no caen bajo `insufficientBelow`. Tope: 0,05 $ (variante).
   - E6: 0 falsos negativos en riesgos claros × 3 repeticiones; tipo afectado ≥ 80 %. Incluido en E2.
@@ -122,6 +132,10 @@ Cada tarea necesita G2. Solo datos sintéticos.
 - [ ] **T028** — Canario (~12 casos) con línea base de la ejecución base y la cadena completa. Tope: incluido.
 - [ ] **T029** — Prueba de humo de toda la cadena: `interpretHandler` local, preparador elegido y Jev, ~10 casos en español. Estado coherente con etiquetas, procedencia completa. Tope: 0,05 $.
 - [ ] **T030** — Verificación final: todos los criterios de `006-spec.md`, suite sin llamadas reales, `jev.md` actualizado, informes en `evals/jev/reports/`, cierre de `006-plan.md` §8.
+
+## Posibles tareas futuras (fuera de esta feature)
+
+- Renombrar `alias` a un nombre como `requestedModel` en `ProviderProvenance` (`005`). Desde la decisión 9 guarda un ID fijo, no un alias; la spec ya dice «modelo pedido». Toca el contrato de `005`, así que necesita su propia spec o vía rápida. Anotada el 2026-12-19, aprobada como posible tarea por la autora.
 
 ## References
 
