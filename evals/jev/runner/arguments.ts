@@ -8,7 +8,7 @@ export type RunMode =
       apiKey: string
       limits: { maxRequests: number; maxCostUsd: number }
       label: string
-      // Sin `--model` se pide el alias del adaptador.
+      // Sin `--model` se pide el ID fijo del adaptador (JEV_MODEL).
       model?: string
     }
 

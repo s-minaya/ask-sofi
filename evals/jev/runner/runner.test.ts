@@ -215,13 +215,13 @@ describe('runLive', () => {
     expect(first.exchanges[0].latencyMs).toBeGreaterThanOrEqual(0)
   })
 
-  it('el informe lleva fecha, alias, modelo que respondió, versión observada y de instrucciones', async () => {
+  it('el informe lleva fecha, modelo pedido, modelo que respondió, versión observada y de instrucciones', async () => {
     gateway()
 
     const report = await run()
 
-    expect(report.requestedModel).toBe('typesafe-ai/jev')
-    expect(report.respondedModels).toEqual(['typesafe-ai/jev'])
+    expect(report.requestedModel).toBe('typesafe-ai/jev-1.16.0')
+    expect(report.respondedModels).toEqual(['typesafe-ai/jev-1.16.0'])
     expect(report.observedVersion).toBe('unknown')
     expect(report.instructionVersion).toBe(INSTRUCTION_VERSION)
     expect(report.routing).toEqual({

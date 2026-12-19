@@ -28,9 +28,9 @@ import {
   type JevQuestion,
 } from './jevQuestions'
 
-// Alias de Jev en AI Gateway. Los IDs versionados dan 404 (jev.md §1): lo que
-// responda lo dirá E8.
-export const JEV_MODEL = 'typesafe-ai/jev'
+// ID fijo y no el alias (006-plan §9, decisión 9): los umbrales de PolicyConfig
+// se calibran contra una versión concreta, y el alias cambia sin aviso.
+export const JEV_MODEL = 'typesafe-ai/jev-1.16.0'
 const DECISIONS_URL = 'https://ai-gateway.vercel.sh/v1/decisions'
 // Provisional (006-plan P3): el valor por defecto del SDK de TypeSafe.
 const DEFAULT_TIMEOUT_MS = 10_000
@@ -45,7 +45,7 @@ export type ReadingsGate =
 export type JevProviderConfig = {
   apiKey: string
   readings: ReadingsGate
-  // Solo para E8: pedir un ID versionado. La app no lo pasa y usa el alias.
+  // Solo para experimentos: pedir otro modelo. La app no lo pasa y usa JEV_MODEL.
   model?: string
   fetch?: typeof fetch
   timeoutMs?: number

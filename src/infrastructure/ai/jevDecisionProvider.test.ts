@@ -73,13 +73,13 @@ describe('createJevDecisionProvider', () => {
       ).toBe(true)
     })
 
-    it('pide el alias de Jev con enrutado y privacidad fijos, sin fallbacks ni ZDR', async () => {
+    it('pide el ID fijo de Jev con enrutado y privacidad fijos, sin fallbacks ni ZDR', async () => {
       const received = gateway()
 
       await provider().evaluate(requestOf())
 
       const { body } = received[0]
-      expect(body.model).toBe('typesafe-ai/jev')
+      expect(body.model).toBe('typesafe-ai/jev-1.16.0')
       expect(body.providerOptions).toEqual({
         gateway: { only: ['typesafe-ai'], disallowPromptTraining: true },
       })
@@ -632,7 +632,7 @@ describe('createJevDecisionProvider', () => {
 
       expect(received).toHaveLength(2)
       expect(provenance).not.toHaveProperty('respondedModel')
-      expect(provenance.alias).toBe('typesafe-ai/jev')
+      expect(provenance.alias).toBe('typesafe-ai/jev-1.16.0')
     })
 
     it('si B no informa del modelo, el de A no se extiende a las lecturas de B', async () => {
@@ -706,15 +706,15 @@ describe('createJevDecisionProvider', () => {
   })
 
   describe('procedencia', () => {
-    it('declara el servicio, el alias pedido, el modelo que respondió y la versión de las instrucciones', async () => {
+    it('declara el servicio, el modelo pedido, el modelo que respondió y la versión de las instrucciones', async () => {
       gateway()
 
       const reply = okReply(await provider().evaluate(requestOf()))
 
       expect(reply.provenance).toEqual({
         id: 'jev',
-        alias: 'typesafe-ai/jev',
-        respondedModel: 'typesafe-ai/jev',
+        alias: 'typesafe-ai/jev-1.16.0',
+        respondedModel: 'typesafe-ai/jev-1.16.0',
         instructionVersion: INSTRUCTION_VERSION,
       })
     })
@@ -771,7 +771,7 @@ describe('createJevDecisionProvider', () => {
 
       const { provenance } = okReply(await provider().evaluate(requestOf()))
 
-      expect(provenance.alias).toBe('typesafe-ai/jev')
+      expect(provenance.alias).toBe('typesafe-ai/jev-1.16.0')
       expect(provenance.respondedModel).toBe('otro/modelo')
     })
 

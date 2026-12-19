@@ -110,7 +110,7 @@ describe('main: --live (pasarela simulada)', () => {
     expect(written[0].path).toMatch(/\.json$/)
     expect(written[0].content).not.toContain(API_KEY)
     expect(JSON.parse(written[0].content).requestedModel).toBe(
-      'typesafe-ai/jev',
+      'typesafe-ai/jev-1.16.0',
     )
     expect(text()).not.toContain(API_KEY)
   })

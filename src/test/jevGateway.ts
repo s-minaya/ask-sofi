@@ -53,13 +53,15 @@ export function answersFor(
   })
 }
 
-// Registra lo que recibe la pasarela y responde según `respond`.
+// Registra lo que recibe la pasarela y responde según `respond`. Por defecto
+// responde con el ID fijo de la decisión 9: la pasarela repite el ID pedido
+// (E8, 006-plan §8.5).
 export function gateway(
   respond: (sent: Sent, index: number) => Response | Promise<Response> = ({
     body,
   }) =>
     HttpResponse.json({
-      model: 'typesafe-ai/jev',
+      model: 'typesafe-ai/jev-1.16.0',
       answers: answersFor(body.questions, {}),
       usage: { input_tokens: 96, output_tokens: 0, total_tokens: 96 },
     }),
@@ -81,6 +83,6 @@ export function gateway(
 export const withOverrides =
   (overrides: Record<string, Override>) => (sent: Sent) =>
     HttpResponse.json({
-      model: 'typesafe-ai/jev',
+      model: 'typesafe-ai/jev-1.16.0',
       answers: answersFor(sent.body.questions, overrides),
     })

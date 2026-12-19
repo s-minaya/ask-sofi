@@ -11,7 +11,7 @@ export type LiveOptions = {
   apiKey: string
   maxRequests: number
   maxCostUsd: number
-  // Sin modelo, el alias del adaptador (JEV_MODEL).
+  // Sin modelo, el ID fijo del adaptador (JEV_MODEL).
   model?: string
   fetch?: typeof fetch
   now?: () => Date

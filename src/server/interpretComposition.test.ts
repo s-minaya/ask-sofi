@@ -185,8 +185,8 @@ describe('composición: decorador, adaptador de Jev y núcleo', () => {
           profileUsed: true,
           provider: {
             id: 'jev',
-            alias: 'typesafe-ai/jev',
-            respondedModel: 'typesafe-ai/jev',
+            alias: 'typesafe-ai/jev-1.16.0',
+            respondedModel: 'typesafe-ai/jev-1.16.0',
             observedVersion: 'unknown',
             instructionVersion: expect.any(String),
           },
