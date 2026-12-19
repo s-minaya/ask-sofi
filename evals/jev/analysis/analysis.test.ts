@@ -12,6 +12,7 @@ import {
   boundariesWithoutContext,
   communicableAtSweep,
   concernAtCandidate,
+  diagnoseSignals,
   driftThreshold,
   explicitSufficiency,
   medianDeviation,
@@ -246,6 +247,96 @@ describe('E2', () => {
     expect(sweep[98].threshold).toBeCloseTo(0.99)
     expect(sweep.find(({ threshold }) => threshold === 0.5)?.passing).toBe(1)
     expect(sweep.find(({ threshold }) => threshold === 0.95)?.passing).toBe(0)
+  })
+})
+
+describe('Diagnóstico de E2 (T022b)', () => {
+  // literal_meaning separa sola entre 0,41 y 0,60; sarcastic_tone no separa
+  // con ningún umbral (sus «alta» quedan por debajo de sus «baja»).
+  const literalAltas = [0.9, 0.8, 0.7, 0.6, 0.3]
+  const literalBajas = [0.1, 0.2, 0.3, 0.4, 0.7]
+  const sarcasticAltas = [0.2, 0.3, 0.1, 0.25, 0.15]
+  const sarcasticBajas = [0.5, 0.6, 0.4, 0.7, 0.1]
+  const cases = (
+    prefix: string,
+    signal: SignalId,
+    label: 'alta' | 'baja',
+    means: number[],
+  ) =>
+    means.map((mean, i) => ({
+      fixture: fixture(`${prefix}-${i}`, {
+        labels: labels({ [signal]: label }),
+      }),
+      entries: repeated(`${prefix}-${i}`, { [`signal_${signal}`]: mean }),
+    }))
+  const all = [
+    ...cases('lit-alta', 'literal_meaning', 'alta', literalAltas),
+    ...cases('lit-baja', 'literal_meaning', 'baja', literalBajas),
+    ...cases('sar-alta', 'sarcastic_tone', 'alta', sarcasticAltas),
+    ...cases('sar-baja', 'sarcastic_tone', 'baja', sarcasticBajas),
+  ]
+  const fixtures = all.map(({ fixture }) => fixture)
+  const entries = all.flatMap(({ entries }) => entries)
+  const diagnosis = () => diagnoseSignals(fixtures, caseScores(entries))
+
+  it('solo diagnostica las señales con casos «alta» y «baja»', () => {
+    expect(diagnosis().map(({ signal }) => signal)).toEqual([
+      'literal_meaning',
+      'sarcastic_tone',
+    ])
+  })
+
+  it('da el rango de umbrales con los que una señal separa ella sola', () => {
+    const literal = diagnosis()[0]
+
+    expect(literal.separatesFrom).toBe(0.41)
+    expect(literal.separatesTo).toBe(0.6)
+  })
+
+  it('su mejor umbral es el que maximiza el menor de los dos porcentajes; en empate, el más bajo', () => {
+    const literal = diagnosis()[0]
+
+    expect(literal.bestThreshold).toBe(0.41)
+    expect(literal.altaAbove).toBe(0.8)
+    expect(literal.bajaBelow).toBe(0.8)
+  })
+
+  it('en su mejor umbral, lista los casos que quedan en el lado contrario a su etiqueta', () => {
+    const literal = diagnosis()[0]
+
+    expect(literal.misplaced).toEqual([
+      { fixtureId: 'lit-alta-4', label: 'alta', mean: expect.closeTo(0.3) },
+      { fixtureId: 'lit-baja-4', label: 'baja', mean: expect.closeTo(0.7) },
+    ])
+  })
+
+  it('una señal que no separa con ningún umbral no tiene rango', () => {
+    const sarcastic = diagnosis()[1]
+
+    expect(sarcastic.separatesFrom).toBeUndefined()
+    expect(sarcastic.separatesTo).toBeUndefined()
+    expect(sarcastic.misplaced.length).toBeGreaterThan(0)
+  })
+
+  it('el resumen dice qué señales no separan con ningún umbral', () => {
+    const text = formatAnalysis(report(entries), fixtures)
+
+    expect(text).toContain('Diagnóstico (T022b)')
+    expect(text).toContain('literal_meaning: separa sola de 0,41 a 0,60')
+    expect(text).toContain('sarcastic_tone: no separa con ningún umbral')
+    expect(text).toContain('No separan con ningún umbral: sarcastic_tone')
+  })
+
+  it('si todas separan con su propio umbral, el resumen lo dice', () => {
+    const literalOnly = all.slice(0, 10)
+    const text = formatAnalysis(
+      report(literalOnly.flatMap(({ entries }) => entries)),
+      literalOnly.map(({ fixture }) => fixture),
+    )
+
+    expect(text).toContain(
+      'Todas las señales diagnosticadas separan con su propio umbral',
+    )
   })
 })
 

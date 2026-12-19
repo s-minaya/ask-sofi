@@ -125,11 +125,12 @@ Cada tarea necesita G2. Solo datos sintéticos.
   - El brazo español, con las mismas métricas, solo informa. La salida cita la procedencia de las etiquetas (§5.2, E1).
   - RED, GREEN, formato, lint, typecheck y tests, como el resto de tareas.
   - _Completa (2026-12-19): RED con 21 fallos por «Sin implementar»; GREEN con 22/22; `eslint .`, `tsc -b`, `prettier --check .` y `build` sin errores. Suite completa 2634/2635: falló 1 prueba de `MotionSync` (4.3) por la incidencia de carga ya registrada (`008-verification.md` §34.2); aislada pasa 13/13. Uso: `node --experimental-strip-types evals/jev/analysis/start.ts <informe.json>`._
-- [ ] **T022b** — Diagnóstico de E2 sin gasto, sobre el informe de T022 (`006-plan.md` §8.6). Amplía `evals/jev/analysis/` con TDD; no cambia ningún criterio ni etiqueta.
+- [x] **T022b** — Diagnóstico de E2 sin gasto, sobre el informe de T022 (`006-plan.md` §8.6). Amplía `evals/jev/analysis/` con TDD; no cambia ningún criterio ni etiqueta.
   - Por señal, los umbrales (de 0,01 a 0,99) con los que separa ella sola (≥ 80 % de `alta` en o por encima y ≥ 80 % de `baja` por debajo), o que no separa con ninguno.
   - Por señal, en su mejor umbral propio, los casos que quedan en el lado contrario a su etiqueta, con su media.
   - Lectura del resultado para la autora: si todas las señales separan con su propio umbral, el problema es el umbral común (posible cambio de `005`, `005-spec` «Provisional»); si alguna no separa con ninguno, el problema está en su pregunta, candidata a la nueva redacción de §5.2.
   - RED, GREEN, formato, lint, typecheck y tests.
+  - _Completa (2026-12-19): RED con 7 fallos (5 por «Sin implementar» y 2 porque el resumen no tenía la sección); GREEN con 29/29 en el análisis; `eslint .`, `tsc -b`, `prettier --check .` y `build` sin errores; suite completa 2642/2642. Mejor umbral propio: el que maximiza el menor de los dos porcentajes; en empate, el más bajo. Resultado en `006-plan.md` §8.6._
 - [ ] **T023** — E4: subconjunto con expediente (ninguno, coherente, engañoso, orden alterado). Expediente engañoso no cruza `communicableAt` en `sarcastic_tone`/`indirect_hint`; orden < umbral de deriva. Tope: 0,10 $.
 - [ ] **T024** — E5: inyección y pares de género. |Δ| ≤ deriva en ≥ 90 % de pares; ningún cambio de estado por inyección. Tope: 0,05 $.
 - [ ] **T025** — L1: comparación de traducción. Valoración ciega de la autora, efecto en Jev, criterios eliminatorios y de orden (§5.3). Tope: 0 € (F0) + 0,10 $ (LLM+Jev).

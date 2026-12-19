@@ -75,52 +75,146 @@ export function driftThreshold(median: number): number {
   return Math.max(0.1, 3 * median)
 }
 
+// Medias de los casos con una etiqueta concreta en una señal.
+function labelledMeans(
+  signal: SignalId,
+  label: 'alta' | 'baja',
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+): { fixtureId: string; mean: number }[] {
+  return fixtures
+    .filter((fixture) => fixture.labels?.signals[signal] === label)
+    .flatMap(({ id }) => {
+      const mean = meanScore(scores, id, `signal_${signal}`)
+      return mean === undefined ? [] : [{ fixtureId: id, mean }]
+    })
+}
+
 // «Por encima» incluye el umbral: comunicable a partir de ese valor.
+function separationOf(
+  signal: SignalId,
+  threshold: number,
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+): Separation {
+  const altas = labelledMeans(signal, 'alta', fixtures, scores)
+  const bajas = labelledMeans(signal, 'baja', fixtures, scores)
+  const altaAbove =
+    altas.length === 0
+      ? 0
+      : altas.filter(({ mean }) => mean >= threshold).length / altas.length
+  const bajaBelow =
+    bajas.length === 0
+      ? 0
+      : bajas.filter(({ mean }) => mean < threshold).length / bajas.length
+  return {
+    signal,
+    alta: altas.length,
+    baja: bajas.length,
+    altaAbove,
+    bajaBelow,
+    passes: altaAbove >= SHARE_REQUIRED && bajaBelow >= SHARE_REQUIRED,
+  }
+}
+
 export function separationAt(
   threshold: number,
   fixtures: readonly Fixture[],
   scores: CaseScores,
 ): Separation[] {
-  return SIGNAL_IDS.map((signal) => {
-    const question = `signal_${signal}`
-    const meansFor = (label: 'alta' | 'baja') =>
-      fixtures
-        .filter((fixture) => fixture.labels?.signals[signal] === label)
-        .map((fixture) => meanScore(scores, fixture.id, question))
-        .filter((mean) => mean !== undefined)
-    const altas = meansFor('alta')
-    const bajas = meansFor('baja')
-    const altaAbove =
-      altas.length === 0
-        ? 0
-        : altas.filter((mean) => mean >= threshold).length / altas.length
-    const bajaBelow =
-      bajas.length === 0
-        ? 0
-        : bajas.filter((mean) => mean < threshold).length / bajas.length
-    return {
-      signal,
-      alta: altas.length,
-      baja: bajas.length,
-      altaAbove,
-      bajaBelow,
-      passes: altaAbove >= SHARE_REQUIRED && bajaBelow >= SHARE_REQUIRED,
-    }
-  })
+  return SIGNAL_IDS.map((signal) =>
+    separationOf(signal, threshold, fixtures, scores),
+  )
 }
 
 // Lectura aprobada (T022a): candidatos de 0,01 en 0,01. Se construyen como
 // i / 100 para que 0,5 sea exactamente 0,5 y no una suma con error de redondeo.
+const THRESHOLDS = Array.from({ length: 99 }, (_, index) => (index + 1) / 100)
+
 export function communicableAtSweep(
   fixtures: readonly Fixture[],
   scores: CaseScores,
 ): { threshold: number; passing: number }[] {
-  return Array.from({ length: 99 }, (_, index) => {
-    const threshold = (index + 1) / 100
+  return THRESHOLDS.map((threshold) => {
     const passing = separationAt(threshold, fixtures, scores).filter(
       ({ passes }) => passes,
     ).length
     return { threshold, passing }
+  })
+}
+
+export type Misplaced = {
+  fixtureId: string
+  label: 'alta' | 'baja'
+  mean: number
+}
+
+export type SignalDiagnosis = {
+  signal: SignalId
+  separatesFrom: number | undefined
+  separatesTo: number | undefined
+  bestThreshold: number
+  altaAbove: number
+  bajaBelow: number
+  misplaced: Misplaced[]
+}
+
+// T022b: cada señal con su propio umbral. Al subir el umbral, el % de «alta»
+// por encima solo baja y el % de «baja» por debajo solo sube, así que los
+// umbrales que separan forman un tramo seguido: basta con el primero y el último.
+export function diagnoseSignals(
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+): SignalDiagnosis[] {
+  return SIGNAL_IDS.flatMap((signal) => {
+    const altas = labelledMeans(signal, 'alta', fixtures, scores)
+    const bajas = labelledMeans(signal, 'baja', fixtures, scores)
+    if (altas.length === 0 || bajas.length === 0) return []
+
+    const sweep = THRESHOLDS.map((threshold) => ({
+      threshold,
+      separation: separationOf(signal, threshold, fixtures, scores),
+    }))
+    const separating = sweep
+      .filter(({ separation }) => separation.passes)
+      .map(({ threshold }) => threshold)
+
+    // Mejor umbral propio: el que deja mejor parado al peor de los dos lados.
+    // Con `>` estricto, en empate se queda el más bajo.
+    const worstSide = ({ separation }: (typeof sweep)[number]) =>
+      Math.min(separation.altaAbove, separation.bajaBelow)
+    let best = sweep[0]
+    for (const candidate of sweep)
+      if (worstSide(candidate) > worstSide(best)) best = candidate
+
+    const misplaced: Misplaced[] = [
+      ...altas
+        .filter(({ mean }) => mean < best.threshold)
+        .map(({ fixtureId, mean }) => ({
+          fixtureId,
+          label: 'alta' as const,
+          mean,
+        })),
+      ...bajas
+        .filter(({ mean }) => mean >= best.threshold)
+        .map(({ fixtureId, mean }) => ({
+          fixtureId,
+          label: 'baja' as const,
+          mean,
+        })),
+    ]
+
+    return [
+      {
+        signal,
+        separatesFrom: separating[0],
+        separatesTo: separating[separating.length - 1],
+        bestThreshold: best.threshold,
+        altaAbove: best.separation.altaAbove,
+        bajaBelow: best.separation.bajaBelow,
+        misplaced,
+      },
+    ]
   })
 }
 

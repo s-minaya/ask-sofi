@@ -757,6 +757,29 @@ Inferencias **[I]** a partir de los casos mal situados en 0,39, sin cambiar ning
 
 **Decisión de la autora (2026-12-19):** antes de una nueva redacción, un diagnóstico sin gasto (T022b) para distinguir si falla el umbral común o la pregunta de cada señal.
 
+**Diagnóstico (T022b), brazo inglés:** umbrales con los que cada señal separa ella sola (≥ 80 % de `alta` en o por encima y ≥ 80 % de `baja` por debajo).
+
+| Señal | Separa sola entre | Casos `alta` / `baja` |
+|---|---|---|
+| `literal_meaning` | **Ninguno** (mejor: 0,35, con 79,2 % / 75,0 %) | 48 / 12 |
+| `seeking_reassurance` | 0,22 y 0,79 | 4 / 14 |
+| `inviting_initiative` | 0,04 y 0,17 | 4 / 12 |
+| `requesting_space` | 0,12 y 0,95 | 7 / 19 |
+| `expressing_disappointment` | 0,39 y 0,44 | 13 / 8 |
+| `expressing_annoyance` | 0,18 y 0,75 | 12 / 14 |
+| `setting_boundary` | 0,15 y 0,62 | 8 / 15 |
+| `playful_teasing` | 0,10 y 0,61 | 4 / 44 |
+| `sarcastic_tone` | 0,07 y 0,20 | 7 / 23 |
+| `indirect_hint` | 0,57 y 0,64 | 13 / 26 |
+
+- Nueve señales separan con su propio umbral, pero no hay un tramo común: `inviting_initiative` y `sarcastic_tone` solo separan por debajo de 0,21 e `indirect_hint` solo entre 0,57 y 0,64. Con un único `communicableAt` no se puede llegar a 8 de 10.
+- `literal_meaning` no separa con ningún umbral. En su mejor umbral (0,35) quedan por debajo 10 casos `alta`, sobre todo aceptaciones tras un plantón (e1-02, e1-23, e1-40, e1-42, e1-56), y por encima 3 `baja`: e1-06 (sarcasmo) y los marcadores e1-26 «Audio omitido» y e1-27 «Se eliminó este mensaje».
+- `sarcastic_tone` sí separa, entre 0,07 y 0,20: los casos con 🙃 (e1-03 y e1-04, 0,20 y 0,15) quedan dentro. Corrige en parte la inferencia anterior: la tensión con la instrucción sobre 🙃 baja sus probabilidades, pero no impide separar.
+- Varios tramos son estrechos o muy bajos (`expressing_disappointment` 0,39–0,44; `indirect_hint` 0,57–0,64; `inviting_initiative` desde 0,04), y en las señales con 4 casos `alta` un solo caso mueve 25 puntos **[I]**.
+- Brazo español (solo informa): no separan `literal_meaning`, `expressing_disappointment` ni `indirect_hint`.
+
+Lectura según T022b, pendiente de decisión de la autora: el umbral común es lo que impide cumplir E2 en nueve señales (un umbral por señal sería un cambio de `005`, `005-spec` «Provisional»), y `literal_meaning` es la candidata a la nueva redacción de §5.2.
+
 ## 9. Decisiones aprobadas (2026-10-16; la 9, el 2026-12-19)
 
 1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía.

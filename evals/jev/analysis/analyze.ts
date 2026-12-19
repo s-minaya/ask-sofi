@@ -8,6 +8,7 @@ import {
   boundariesWithoutContext,
   communicableAtSweep,
   concernAtCandidate,
+  diagnoseSignals,
   driftThreshold,
   explicitSufficiency,
   medianDeviation,
@@ -17,6 +18,7 @@ import {
   separationAt,
 } from './experiments.ts'
 import { caseScores, refusals, wellFormed } from './scores.ts'
+import type { CaseScores } from './scores.ts'
 
 // Resumen legible de un informe de la ejecución base (T022a). No elige valores
 // de PolicyConfig: da los datos y los candidatos para que la autora decida (T027).
@@ -30,6 +32,36 @@ const number = (value: number, digits = 3) =>
   value.toFixed(digits).replace('.', ',')
 const percent = (share: number) => `${number(share * 100, 1)} %`
 const verdict = (passes: boolean) => (passes ? 'cumple' : 'no cumple')
+
+// T022b: ¿falla el umbral común o la pregunta de alguna señal?
+function diagnosisLines(
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+): string[] {
+  const diagnoses = diagnoseSignals(fixtures, scores)
+  const lines = ['Diagnóstico (T022b): cada señal con su propio umbral']
+  for (const diagnosis of diagnoses) {
+    const range =
+      diagnosis.separatesFrom === undefined ||
+      diagnosis.separatesTo === undefined
+        ? 'no separa con ningún umbral'
+        : `separa sola de ${number(diagnosis.separatesFrom, 2)} a ${number(diagnosis.separatesTo, 2)}`
+    lines.push(
+      `- ${diagnosis.signal}: ${range}; su mejor umbral, ${number(diagnosis.bestThreshold, 2)} (${percent(diagnosis.altaAbove)} alta / ${percent(diagnosis.bajaBelow)} baja)`,
+    )
+    for (const { fixtureId, label, mean } of diagnosis.misplaced)
+      lines.push(`  · ${fixtureId} (${label}): ${number(mean)}`)
+  }
+  const failing = diagnoses
+    .filter(({ separatesFrom }) => separatesFrom === undefined)
+    .map(({ signal }) => signal)
+  lines.push(
+    failing.length === 0
+      ? '- Todas las señales diagnosticadas separan con su propio umbral: falla el umbral común, no las preguntas.'
+      : `- No separan con ningún umbral: ${failing.join(', ')}. Son candidatas a la nueva redacción (006-plan §5.2).`,
+  )
+  return lines
+}
 
 function armLines(
   report: Report,
@@ -84,6 +116,7 @@ function armLines(
       `  · ${separation.signal}: ${percent(separation.altaAbove)} de ${separation.alta} / ${percent(separation.bajaBelow)} de ${separation.baja}${separation.passes ? '' : ' (no separa)'}`,
     )
   lines.push(`- Umbral de deriva: ${number(drift)}`)
+  lines.push(...diagnosisLines(fixtures, scores))
 
   // E3
   const pairs = minimalPairs(fixtures, scores, drift)
