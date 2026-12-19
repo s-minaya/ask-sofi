@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   estimates,
+  signalThresholds,
   STRICT_TEST_POLICY_CONFIG,
   TEST_POLICY_CONFIG,
 } from '../../test/analysisFixtures'
@@ -311,6 +312,34 @@ describe('analysisPolicy', () => {
       })
     })
 
+    it('el límite y la petición de espacio se conservan según el umbral de cada uno', () => {
+      const ownThresholds: PolicyConfig = {
+        ...TEST_POLICY_CONFIG,
+        signals: {
+          communicableAt: signalThresholds(0.5, {
+            setting_boundary: 0.3,
+            requesting_space: 0.6,
+          }),
+        },
+      }
+
+      const body = bodyOf(
+        decide(
+          estimates({
+            signals: { setting_boundary: 0.4, requesting_space: 0.55 },
+            sufficiency: 0.1,
+          }),
+          ownThresholds,
+        ),
+      )
+
+      expect(body).toMatchObject({
+        preservedSignals: [
+          { id: 'setting_boundary', kind: 'reading', estimate: 0.4 },
+        ],
+      })
+    })
+
     it('un límite por debajo del umbral no se conserva', () => {
       const body = bodyOf(
         decide(
@@ -446,7 +475,7 @@ describe('analysisPolicy', () => {
     it('un 0 explícito no es lo mismo que una señal ausente', () => {
       const permissive: PolicyConfig = {
         ...TEST_POLICY_CONFIG,
-        signals: { communicableAt: 0 },
+        signals: { communicableAt: signalThresholds(0) },
       }
 
       const body = bodyOf(
@@ -469,6 +498,55 @@ describe('analysisPolicy', () => {
 
       expect(body).toMatchObject({
         signals: [{ id: 'literal_meaning', kind: 'reading', estimate: 0.5 }],
+      })
+    })
+
+    it('cada señal se comunica según su propio umbral', () => {
+      const ownThresholds: PolicyConfig = {
+        ...TEST_POLICY_CONFIG,
+        signals: {
+          communicableAt: signalThresholds(0.5, {
+            sarcastic_tone: 0.1,
+            indirect_hint: 0.9,
+          }),
+        },
+      }
+
+      const body = bodyOf(
+        decide(
+          estimates({
+            signals: {
+              literal_meaning: 0.6,
+              sarcastic_tone: 0.3,
+              indirect_hint: 0.6,
+            },
+          }),
+          ownThresholds,
+        ),
+      )
+
+      expect(body).toMatchObject({
+        signals: [
+          { id: 'literal_meaning', kind: 'reading', estimate: 0.6 },
+          { id: 'sarcastic_tone', kind: 'cue', estimate: 0.3 },
+        ],
+      })
+    })
+
+    it('el umbral propio de cada señal también es inclusivo', () => {
+      const ownThresholds: PolicyConfig = {
+        ...TEST_POLICY_CONFIG,
+        signals: {
+          communicableAt: signalThresholds(0.5, { indirect_hint: 0.2 }),
+        },
+      }
+
+      const body = bodyOf(
+        decide(estimates({ signals: { indirect_hint: 0.2 } }), ownThresholds),
+      )
+
+      expect(body).toMatchObject({
+        signals: [{ id: 'indirect_hint', estimate: 0.2 }],
       })
     })
 

@@ -144,7 +144,8 @@ type PolicyConfig = {
     sufficientFrom: number
     requestContextWhenPartial: boolean
   }
-  signals: { communicableAt: number }
+  // Un umbral por cada señal del catálogo (006-plan §9, decisión 10).
+  signals: { communicableAt: Record<SignalId, number> }
 }
 ```
 
@@ -152,7 +153,7 @@ type PolicyConfig = {
 - Tipos afectados con `concern`: los que alcanzan `affectedTypeAt`; si ninguno, `['undetermined']`.
 - Nivel de suficiencia: `< insufficientBelow` → `insufficient`; `≥ sufficientFrom` → `sufficient`; entre ambos → `partial`.
 - `requestContextWhenPartial`: si `partial` también pide contexto (ver §5, derivación 1).
-- Señal comunicable: estimación `≥ communicableAt`.
+- Señal comunicable: estimación `≥` el `communicableAt` de esa señal. Era un valor común; pasó a uno por señal el 2026-12-19, con la evidencia de `006` T022b (`006-plan` §8.6 y decisión 10).
 
 La feature no entrega valores productivos (`spec` §4). Los tests usan `TEST_POLICY_CONFIG` y una segunda configuración, definidos en `src/test/analysisFixtures.ts`.
 

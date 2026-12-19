@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PolicyConfig } from '../../domain/analysis/analysisPolicy'
+import { SIGNAL_IDS, type SignalId } from '../../domain/analysis/signalCatalog'
 import plan from '../../../spec/features/006-jev-integration/006-plan.md?raw'
 import { JEV_POLICY_CONFIG } from './jevPolicyConfig'
 
@@ -40,7 +41,12 @@ function configFrom(values: Record<string, unknown>): PolicyConfig {
         'sufficiency.requestContextWhenPartial',
       ) as boolean,
     },
-    signals: { communicableAt: at('signals.communicableAt') as number },
+    // Una fila por señal (006-plan decisión 10).
+    signals: {
+      communicableAt: Object.fromEntries(
+        SIGNAL_IDS.map((id) => [id, at(`signals.communicableAt.${id}`)]),
+      ) as Record<SignalId, number>,
+    },
   }
 }
 
@@ -51,7 +57,7 @@ const PARAMETERS = [
   'sufficiency.insufficientBelow',
   'sufficiency.sufficientFrom',
   'sufficiency.requestContextWhenPartial',
-  'signals.communicableAt',
+  ...SIGNAL_IDS.map((id) => `signals.communicableAt.${id}`),
 ]
 
 describe('lector de la tabla del plan', () => {

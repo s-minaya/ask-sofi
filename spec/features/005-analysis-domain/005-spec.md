@@ -140,7 +140,7 @@ Fuentes que no se repiten aquí: semántica de las estimaciones en `mission.md` 
 
 ## Provisional and pending
 
-**Provisional (revisable con evaluación):** el catálogo v1 de diez señales y sus definiciones (`006`, `011`); la estructura de `PolicyConfig` puede crecer cuando `006` y `012` aporten parámetros con evidencia.
+**Provisional (revisable con evaluación):** el catálogo v1 de diez señales y sus definiciones (`006`, `011`); la estructura de `PolicyConfig` puede crecer cuando `006` y `012` aporten parámetros con evidencia. Ya creció una vez: desde el 2026-12-19, el umbral de comunicación es uno por señal (`006-plan.md` §9, decisión 10).
 
 **Pendiente de evaluar en otras features:** valores de `PolicyConfig` (`006` E2/E3, `011`, `012`); si la selección del expediente debe filtrar también por relevancia para cada pregunta (`006` E4); tensiones entre señales (`012`).
 

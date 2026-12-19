@@ -10,6 +10,7 @@ import {
   AFFECTED_PERSON_TYPES,
   SIGNAL_CATALOG,
   type AffectedPersonType,
+  type SignalId,
   type SufficiencyLevel,
 } from './signalCatalog'
 
@@ -32,8 +33,10 @@ export type PolicyConfig = {
     requestContextWhenPartial: boolean
   }
   signals: {
-    // Estimación a partir de la cual una señal se puede comunicar.
-    communicableAt: number
+    // Por señal, la estimación a partir de la cual se puede comunicar. Uno por
+    // señal porque cada pregunta de Jev se mueve en su propio rango (006-plan §8.6,
+    // decisión 10).
+    communicableAt: Record<SignalId, number>
   }
 }
 
@@ -59,11 +62,11 @@ const PRESERVED_WITHOUT_CONTEXT: ReadonlySet<string> = new Set([
 
 function communicableSignals(
   signals: DecisionEstimates['signals'],
-  threshold: number,
+  thresholds: Record<SignalId, number>,
 ): SignalEstimate[] {
   return SIGNAL_CATALOG.flatMap(({ id, kind }) => {
     const estimate = signals[id]
-    return estimate !== undefined && estimate >= threshold
+    return estimate !== undefined && estimate >= thresholds[id]
       ? [{ id, kind, estimate }]
       : []
   })
