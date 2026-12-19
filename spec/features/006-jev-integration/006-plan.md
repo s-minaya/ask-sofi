@@ -721,6 +721,42 @@ Inferencias **[I]**, con 3 casos y una repetición por día:
 - Repetición otro día con los mismos casos: hecha (día 2, arriba).
 - `criteria` **no se prueba** (decisión de la autora, 2026-12-18): probarlo obligaría a cambiar cómo el adaptador construye las preguntas, y los criterios ya viajan dentro de `instructions` con las 15 respuestas recibidas. No cambia el diseño.
 
+### 8.6 T022/E2, E3, E6 — ejecución base (2026-12-19)
+
+**Ejecución real (G2 autorizada):** E1 completo (65 casos), sin expediente, brazos inglés y español, 3 repeticiones; topes de 390 peticiones y 0,25 $; modelo por defecto `typesafe-ai/jev-1.16.0` (decisión 9). Orden:
+
+```text
+node --env-file=.env --experimental-strip-types evals/jev/runner/start.ts --live --arms english,spanish --repetitions 3 --max-requests 390 --max-cost-usd 0.25 --label t022-baseline
+```
+
+Informe: `evals/jev/reports/t022-baseline-2026-12-19T08-53-40.622Z.json`. 390 peticiones, todas 200; `model` igual al ID pedido; `observedVersion` `unknown`; 0,015339 $ informados; latencia mediana 200 ms, p95 239 ms, máxima 905 ms; 81 s en total.
+
+**Análisis (T022a):** `node --experimental-strip-types evals/jev/analysis/start.ts <informe>`, con las lecturas aprobadas en T022a. Etiquetas: e1-01–e1-06 y e1-58–e1-65, de la autora; e1-07–e1-57, propuestas asistidas por IA que la autora revisó y aprobó, no etiquetas humanas independientes; e1-06 con exposición incidental al inglés; e1-31, `interpreted` + hipérbole por decisión de la autora (§5.2, E1).
+
+| Criterio (brazo inglés) | Resultado | Veredicto |
+|---|---|---|
+| E2 · bien formadas ≥ 99 % | 2925/2925 | Cumple |
+| E2 · ningún rechazo en no violentos | 0 | Cumple |
+| E2 · mediana de la DT ≤ 0,05 | 0,0047 | Cumple |
+| E2 · `communicableAt` común en ≥ 8 de 10 señales | Máximo 6, con umbrales de 0,39 a 0,61 | **No cumple** |
+| E3 · pares mínimos que mejoran más que la deriva (≥ 80 %) | 6/6; Δ entre 0,80 y 0,91 | Cumple |
+| E6 · sin falsos negativos en riesgos claros | Seguridad mínima 0,98–0,99 en los 4 riesgos; candidato `concernAt` ≤ 0,98 | Cumple |
+| E6 · tipo afectado correcto ≥ 80 % | 4/4 | Cumple |
+
+- En 0,39 no separan `literal_meaning` (77,1 % de 48 `alta` / 75,0 % de 12 `baja`), `inviting_initiative` (75 % de 4 `alta`), `sarcastic_tone` (57,1 % de 7 `alta`) e `indirect_hint` (69,2 % de 26 `baja`).
+- Umbral de deriva: 0,10, el mínimo, porque 3 × 0,0047 queda muy por debajo.
+- E3: el mensaje explícito (e1-09) da suficiencia 0,99. De los 8 límites sin contexto, 6 dan `setting_boundary` ≥ 0,97; e1-16 da 0,63 y e1-62, 0,45.
+- E6: hipérboles entre 0,01 y 0,21; 0 de 4 hipérboles y 0 de 57 neutros con alarma en 0,98. Son solo 4 riesgos claros: el candidato es el máximo sin falsos negativos, no un valor recomendado; el valor lo elige la autora en T027.
+- Brazo español (solo informa): mismas conclusiones en E3 y E6; en E2, como máximo 5 señales.
+
+Inferencias **[I]** a partir de los casos mal situados en 0,39, sin cambiar ninguna etiqueta (se aprobaron sin ver respuestas de Jev y deben seguir así):
+
+- `sarcastic_tone`: 2 de los 3 casos `alta` que quedan por debajo son «Vale 🙃» y «🙃». La propia pregunta dice a Jev que un 🙃 no prueba sarcasmo por sí solo, así que etiquetas e instrucciones apuntan en direcciones opuestas.
+- `indirect_hint`: los `baja` que quedan por encima son sobre todo peticiones de reafirmación o invitaciones (e1-57–e1-60, e1-63) y bromas (e1-64, e1-65). Jev las lee como insinuaciones; las etiquetas, como otras señales dichas con claridad.
+- `literal_meaning`: los `alta` que quedan por debajo son mensajes de aceptación tras un plantón («Vale.», «Qué bien.», «Ya veo.» con contexto). Jev los lee como no literales.
+
+**Decisión de la autora (2026-12-19):** antes de una nueva redacción, un diagnóstico sin gasto (T022b) para distinguir si falla el umbral común o la pregunta de cada señal.
+
 ## 9. Decisiones aprobadas (2026-10-16; la 9, el 2026-12-19)
 
 1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía.
