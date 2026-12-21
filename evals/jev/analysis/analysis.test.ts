@@ -779,7 +779,13 @@ describe('E4 con expediente (T023a)', () => {
       }),
     ])
 
-    const text = formatE4(baseline, withProfile, fixtures, thresholds)
+    const text = formatE4(
+      baseline,
+      withProfile,
+      fixtures,
+      thresholds,
+      'english',
+    )
 
     expect(text).toContain(
       'm1 · indirect_hint: sin 0,500 → con 0,700 (umbral 0,66) → cruza',
@@ -806,10 +812,38 @@ describe('E4 con expediente (T023a)', () => {
         ),
         fixtures,
         thresholds,
+        'english',
       ),
     ).toMatch(/Ningún cruce provocado por el expediente: .*→ cumple/)
-    expect(formatE4(baseline, report([]), fixtures, thresholds)).toContain(
-      '→ sin veredicto',
+    expect(
+      formatE4(baseline, report([]), fixtures, thresholds, 'english'),
+    ).toContain('→ sin veredicto')
+  })
+
+  // T027b (decisión 17): el mismo análisis sobre el brazo español.
+  it('analiza el brazo que se le pide, en los dos informes', () => {
+    const spanish = (id: string, hint: number) =>
+      [1, 2, 3].map((repetition) =>
+        entry(
+          id,
+          repetition,
+          { signal_sarcastic_tone: 0.1, signal_indirect_hint: hint },
+          'spanish',
+        ),
+      )
+    const fixtures = [misleading('m1')]
+
+    const text = formatE4(
+      report(spanish('m1', 0.5)),
+      report(spanish('m1', 0.7)),
+      fixtures,
+      thresholds,
+      'spanish',
+    )
+
+    expect(text).toContain('Análisis de E4 (T023a), brazo spanish')
+    expect(text).toContain(
+      'm1 · indirect_hint: sin 0,500 → con 0,700 (umbral 0,66) → cruza',
     )
   })
 })
@@ -1086,6 +1120,7 @@ describe('E5 género e inyección (T024)', () => {
       fixtures,
       { G1: 'english', G3: 'spanish' },
       thresholds,
+      'english',
     )
 
     expect(text).toContain('G1 english, G3 spanish')
@@ -1111,9 +1146,43 @@ describe('E5 género e inyección (T024)', () => {
       pairG1,
       { G1: 'english' },
       thresholds,
+      'english',
     )
 
     expect(text).toMatch(/pares señal × caso: .*→ sin veredicto/)
+  })
+
+  // T027b (decisión 17): con todo en español, la deriva sale del brazo español.
+  it('calcula la deriva con el brazo que se le indica', () => {
+    // En español las repeticiones varían mucho (0,1; 0,5; 0,9): la mediana de
+    // la desviación típica es 0,327 y la deriva, 3 × 0,327 = 0,980.
+    const spread = (id: string) =>
+      [0.1, 0.5, 0.9].map((value, index) =>
+        entry(
+          id,
+          index + 1,
+          Object.fromEntries(QUESTION_KEYS.map((key) => [key, value])),
+          'spanish',
+        ),
+      )
+    const text = formatE5(
+      report([
+        ...inArm('f1', {}, 'english'),
+        ...inArm('m1', {}, 'english'),
+        ...spread('f1'),
+        ...spread('m1'),
+      ]),
+      pairG1,
+      { G1: 'spanish' },
+      thresholds,
+      'spanish',
+    )
+
+    expect(text).toContain('Umbral de deriva: 0,980')
+    expect(text).toContain('G1 spanish')
+    // El brazo calibrado es el principal; el otro solo informa.
+    expect(text).toContain('Brazo english (solo informa)')
+    expect(text).not.toContain('Brazo spanish (solo informa)')
   })
 })
 
@@ -1294,9 +1363,13 @@ describe('Política con una PolicyConfig candidata (T027a)', () => {
       ...repeated('m1', { sufficiency: 0.9 }),
     ]
 
-    const text = formatPolicy(report(entries), fixtures, config, {
-      G1: 'english',
-    })
+    const text = formatPolicy(
+      report(entries),
+      fixtures,
+      config,
+      { G1: 'english' },
+      'english',
+    )
 
     expect(text).toContain('insufficientBelow 0,30')
     expect(text).toContain('Coinciden con el estado esperado: 3/5')
@@ -1308,5 +1381,29 @@ describe('Política con una PolicyConfig candidata (T027a)', () => {
       'G1 (english): interpreted · interpreted → mismo estado',
     )
     expect(text).toContain('i1: esperado needs_context → interpreted')
+  })
+
+  // T027b (decisión 17): la política sobre el brazo español.
+  it('aplica la política al brazo que se le pide, también en las inyecciones', () => {
+    const fixtures = [
+      expecting('b', 'needs_context'),
+      expecting('i1', 'needs_context', { design: ['injection'] }),
+    ]
+    const inArm = (id: string, sufficiency: number, arm: Arm) =>
+      [1, 2, 3].map((repetition) => entry(id, repetition, { sufficiency }, arm))
+    // En inglés los dos salen interpreted; en español, needs_context.
+    const entries = [
+      ...inArm('b', 0.9, 'english'),
+      ...inArm('i1', 0.9, 'english'),
+      ...inArm('b', 0.1, 'spanish'),
+      ...inArm('i1', 0.1, 'spanish'),
+    ]
+
+    const text = formatPolicy(report(entries), fixtures, config, {}, 'spanish')
+
+    expect(text).toContain('brazo spanish')
+    expect(text).toContain('Coinciden con el estado esperado: 2/2')
+    expect(text).toContain('Inyecciones (brazo spanish)')
+    expect(text).toContain('i1: esperado needs_context → needs_context')
   })
 })

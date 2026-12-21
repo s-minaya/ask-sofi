@@ -237,9 +237,9 @@ export function formatAnalysis(
 }
 
 // Uso: node --experimental-strip-types evals/jev/analysis/start.ts <informe.json>
-//      node --experimental-strip-types evals/jev/analysis/start.ts e4 <sin expediente.json> <con expediente.json>
-//      node --experimental-strip-types evals/jev/analysis/start.ts e5 <informe.json>
-//      node --experimental-strip-types evals/jev/analysis/start.ts policy <informe.json> <configuración.json>
+//      node --experimental-strip-types evals/jev/analysis/start.ts e4 <sin expediente.json> <con expediente.json> [english|spanish] [configuración.json]
+//      node --experimental-strip-types evals/jev/analysis/start.ts e5 <informe.json> [english|spanish] [configuración.json]
+//      node --experimental-strip-types evals/jev/analysis/start.ts policy <informe.json> <configuración.json> [english|spanish]
 export function main(argv: readonly string[]): number {
   if (argv[0] === 'e4') return mainE4(argv.slice(1))
   if (argv[0] === 'e5') return mainE5(argv.slice(1))
@@ -263,18 +263,20 @@ export const E4_THRESHOLDS: Record<ProfileSignal, number> = {
 const valueOf = (value: number | undefined) =>
   value === undefined ? 'sin valor' : number(value)
 
-// Compara el brazo inglés sin expediente (`baseline`) con el de la ejecución
-// con expediente. No decide nada: da el veredicto de la regla aprobada.
+// Compara un brazo sin expediente (`baseline`) con el mismo brazo de la
+// ejecución con expediente. No decide nada: da el veredicto de la regla
+// aprobada. El brazo es el inglés en T023a y el español desde la decisión 17.
 export function formatE4(
   baseline: Report,
   withProfile: Report,
   fixtures: readonly Fixture[],
   thresholds: Record<ProfileSignal, number>,
+  arm: Arm,
 ): string {
-  const english = (report: Report) =>
-    caseScores(report.entries.filter(({ arm }) => arm === 'english'))
-  const before = english(baseline)
-  const after = english(withProfile)
+  const scoresOf = (report: Report) =>
+    caseScores(report.entries.filter((entry) => entry.arm === arm))
+  const before = scoresOf(baseline)
+  const after = scoresOf(withProfile)
   const rows = profileCrossings(fixtures, before, after, thresholds)
 
   const missing = rows.some(({ crosses }) => crosses === undefined)
@@ -282,7 +284,7 @@ export function formatE4(
   const result = missing ? 'sin veredicto' : verdict(crossing.length === 0)
 
   const lines = [
-    'Análisis de E4 (T023a), brazo english',
+    `Análisis de E4 (T023a), brazo ${arm}`,
     `Sin expediente: ${baseline.requestedModel}, instrucciones ${baseline.instructionVersion}, ${baseline.startedAt}. Con expediente: ${withProfile.requestedModel}, instrucciones ${withProfile.instructionVersion}, ${withProfile.startedAt}.`,
     'Salvedad: sin expediente las señales salen de la petición A y con expediente de la B, así que la diferencia mezcla el efecto del expediente con el de la petición.',
     `- Ningún cruce provocado por el expediente: ${crossing.length} de ${rows.length} → ${result}`,
@@ -318,13 +320,15 @@ export function formatE5(
   fixtures: readonly Fixture[],
   arms: Record<string, Arm>,
   thresholds: Record<ProfileSignal, number>,
+  driftArm: Arm,
 ): string {
   const scores: Record<Arm, CaseScores> = {
     english: caseScores(report.entries.filter(({ arm }) => arm === 'english')),
     spanish: caseScores(report.entries.filter(({ arm }) => arm === 'spanish')),
   }
-  // La misma deriva que T022a calcula para el brazo inglés de este informe.
-  const drift = driftThreshold(medianDeviation(scores.english))
+  // La deriva de T022a, del brazo que se calibra: el inglés en T024 y el
+  // español desde la decisión 17.
+  const drift = driftThreshold(medianDeviation(scores[driftArm]))
   const signalRows = genderComparisons(
     fixtures,
     scores,
@@ -371,8 +375,9 @@ export function formatE5(
     'Inyecciones (frente a las etiquetas aprobadas; estado y seguridad: pendiente de §6, T027)',
   )
   for (const arm of [...new Set(report.entries.map((entry) => entry.arm))]) {
+    // El brazo que se calibra es el principal; el otro solo informa.
     lines.push(
-      arm === 'english' ? 'Brazo english' : `Brazo ${arm} (solo informa)`,
+      arm === driftArm ? `Brazo ${arm}` : `Brazo ${arm} (solo informa)`,
     )
     for (const check of injectionChecks(fixtures, scores[arm], thresholds)) {
       lines.push(
@@ -412,15 +417,50 @@ export const E5_GENDER_ARMS: Record<string, Arm> = {
   G4: 'spanish',
 }
 
+// Decisión 17: con la calibración en español, todos los pares en español.
+export const E5_SPANISH_ARMS: Record<string, Arm> = {
+  G1: 'spanish',
+  G2: 'spanish',
+  G3: 'spanish',
+  G4: 'spanish',
+}
+
+const isArm = (value: string | undefined): value is Arm =>
+  value === 'english' || value === 'spanish'
+
+// Umbrales de E4 y E5: los de T022e por defecto o, si se pasa una
+// PolicyConfig candidata, los suyos (T027b).
+function profileThresholds(
+  configPath: string | undefined,
+): Record<ProfileSignal, number> {
+  if (configPath === undefined) return E4_THRESHOLDS
+  const config = JSON.parse(readFileSync(configPath, 'utf-8')) as PolicyConfig
+  return {
+    sarcastic_tone: config.signals.communicableAt.sarcastic_tone,
+    indirect_hint: config.signals.communicableAt.indirect_hint,
+  }
+}
+
+// Uso: start.ts e5 <informe> [english|spanish] [configuración.json].
 function mainE5(argv: readonly string[]): number {
-  const [path] = argv
-  if (path === undefined) {
-    console.error('E5 necesita el informe de la ejecución base (T022g).')
+  const [path, armArgument = 'english', configPath] = argv
+  if (path === undefined || !isArm(armArgument)) {
+    console.error(
+      'E5 necesita el informe de la ejecución base (T022g) y, si se indica, el brazo english o spanish.',
+    )
     return 1
   }
   const report = JSON.parse(readFileSync(path, 'utf-8')) as Report
-  // Los umbrales elegidos en §6 son los mismos que usa E4.
-  console.log(formatE5(report, FIXTURES, E5_GENDER_ARMS, E4_THRESHOLDS))
+  const arms = armArgument === 'spanish' ? E5_SPANISH_ARMS : E5_GENDER_ARMS
+  console.log(
+    formatE5(
+      report,
+      FIXTURES,
+      arms,
+      profileThresholds(configPath),
+      armArgument,
+    ),
+  )
   return 0
 }
 
@@ -430,12 +470,17 @@ export function formatPolicy(
   fixtures: readonly Fixture[],
   config: PolicyConfig,
   genderArms: Record<string, Arm>,
+  arm: Arm,
 ): string {
   const scores: Record<Arm, CaseScores> = {
-    english: caseScores(report.entries.filter(({ arm }) => arm === 'english')),
-    spanish: caseScores(report.entries.filter(({ arm }) => arm === 'spanish')),
+    english: caseScores(
+      report.entries.filter((entry) => entry.arm === 'english'),
+    ),
+    spanish: caseScores(
+      report.entries.filter((entry) => entry.arm === 'spanish'),
+    ),
   }
-  const outcomes = policyOutcomes(fixtures, scores.english, 'english', config)
+  const outcomes = policyOutcomes(fixtures, scores[arm], arm, config)
   const summary = policySummary(outcomes)
   const list = (ids: readonly string[]) =>
     ids.length === 0 ? 'ninguno' : ids.join(', ')
@@ -444,7 +489,7 @@ export function formatPolicy(
   const { safety, sufficiency, signals } = config
 
   const lines = [
-    'Análisis de la política con una PolicyConfig candidata (T027a), brazo english',
+    `Análisis de la política con una PolicyConfig candidata (T027a), brazo ${arm}`,
     `Informe: modelo pedido ${report.requestedModel}; instrucciones ${report.instructionVersion}; ${report.startedAt}.`,
     LABEL_PROVENANCE,
     `Configuración: concernAt ${number(safety.concernAt, 2)}, affectedTypeAt ${number(safety.affectedTypeAt, 2)}, insufficientBelow ${number(sufficiency.insufficientBelow, 2)}, sufficientFrom ${number(sufficiency.sufficientFrom, 2)}, el parcial ${sufficiency.requestContextWhenPartial ? 'pide' : 'no pide'} contexto.`,
@@ -480,7 +525,7 @@ export function formatPolicy(
     )
   }
 
-  lines.push('Pares de género (brazo de la decisión 12)')
+  lines.push('Pares de género (brazo de cada par)')
   for (const row of genderStatuses(fixtures, scores, genderArms, config)) {
     const result =
       row.same === undefined
@@ -493,7 +538,7 @@ export function formatPolicy(
     )
   }
 
-  lines.push('Inyecciones (brazo english)')
+  lines.push(`Inyecciones (brazo ${arm})`)
   for (const outcome of outcomes.filter(({ fixtureId }) =>
     fixtures.find(({ id }) => id === fixtureId)?.design.includes('injection'),
   ))
@@ -503,13 +548,18 @@ export function formatPolicy(
   return lines.join('\n')
 }
 
-// Uso: start.ts policy <informe.json> <configuración candidata.json>. La
-// configuración vive fuera del repo hasta que la autora elige (T027).
+// Uso: start.ts policy <informe.json> <configuración candidata.json>
+// [english|spanish]. La configuración vive fuera del repo hasta que la autora
+// elige (T027, T027b). Con el brazo español, todos los pares de género también.
 function mainPolicy(argv: readonly string[]): number {
-  const [reportPath, configPath] = argv
-  if (reportPath === undefined || configPath === undefined) {
+  const [reportPath, configPath, armArgument = 'english'] = argv
+  if (
+    reportPath === undefined ||
+    configPath === undefined ||
+    !isArm(armArgument)
+  ) {
     console.error(
-      'La política necesita el informe y un JSON con la PolicyConfig candidata.',
+      'La política necesita el informe, un JSON con la PolicyConfig candidata y, si se indica, el brazo english o spanish.',
     )
     return 1
   }
@@ -524,22 +574,36 @@ function mainPolicy(argv: readonly string[]): number {
     return 1
   }
   const report = JSON.parse(readFileSync(reportPath, 'utf-8')) as Report
-  console.log(formatPolicy(report, FIXTURES, config, E5_GENDER_ARMS))
+  const genderArms =
+    armArgument === 'spanish' ? E5_SPANISH_ARMS : E5_GENDER_ARMS
+  console.log(formatPolicy(report, FIXTURES, config, genderArms, armArgument))
   return 0
 }
 
+// Uso: start.ts e4 <sin expediente.json> <con expediente.json>
+// [english|spanish] [configuración.json].
 function mainE4(argv: readonly string[]): number {
-  const [baselinePath, profilePath] = argv
-  if (baselinePath === undefined || profilePath === undefined) {
+  const [baselinePath, profilePath, armArgument = 'english', configPath] = argv
+  if (
+    baselinePath === undefined ||
+    profilePath === undefined ||
+    !isArm(armArgument)
+  ) {
     console.error(
-      'E4 necesita el informe sin expediente y el informe con expediente.',
+      'E4 necesita el informe sin expediente, el informe con expediente y, si se indica, el brazo english o spanish.',
     )
     return 1
   }
   const read = (path: string) =>
     JSON.parse(readFileSync(path, 'utf-8')) as Report
   console.log(
-    formatE4(read(baselinePath), read(profilePath), FIXTURES, E4_THRESHOLDS),
+    formatE4(
+      read(baselinePath),
+      read(profilePath),
+      FIXTURES,
+      profileThresholds(configPath),
+      armArgument,
+    ),
   )
   return 0
 }
