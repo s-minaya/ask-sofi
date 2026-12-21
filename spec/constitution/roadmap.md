@@ -393,7 +393,7 @@ El proceso deberá conservar el mensaje original y preservar los elementos relev
 
 Los emojis se conservarán como símbolos originales, incluidos los mensajes compuestos únicamente por emojis. No se asignará automáticamente un significado emocional a cada símbolo.
 
-La traducción será independiente del dominio de análisis y del proveedor de decisiones. La elección e integración del servicio de traducción —Azure AI Translator o el propio LLM redactor de explicaciones (fase 007) como candidatos— se concretará en la especificación y el plan de esta feature.
+La traducción será independiente del dominio de análisis y del proveedor de decisiones. La elección e integración del servicio de traducción —el propio LLM redactor de explicaciones (fase 007) u Opus-MT, un modelo abierto autoalojado, como candidatos; Azure AI Translator se descartó el 2026-12-21— se concretará en la especificación y el plan de esta feature.
 
 Se contemplarán los errores de traducción, la minimización de datos, la privacidad y las verificaciones necesarias para detectar alteraciones relevantes del mensaje. Si no puede prepararse correctamente, no se enviará una traducción defectuosa a Jev ni se inventará un resultado.
 

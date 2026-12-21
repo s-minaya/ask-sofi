@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress — bloque A completo (T019 cerrada el 2026-10-19). Bloque B: E0 y G1 hechos; E0-V y E0-T pendientes; G2 se pide en cada ejecución real. Bloque C en curso: T021–T022d hechas (2026-12-19). T022f y T022g hechas (2026-12-21, decisión 11): se adopta `instructionVersion` `"2"`. T022e hecha (2026-12-21): `sarcastic_tone` 0,26 e `indirect_hint` 0,66. T023 y T023a hechas (2026-12-21): E4 cumple (`006-plan.md` §8.8). T024 hecha (2026-12-21, decisión 12): E5 cumple en |Δ| de género; estado y seguridad se cierran en T027 (`006-plan.md` §8.9). Decisión 13 (2026-12-21): `PolicyConfig` antes de L1. T027a hecha (2026-12-21). Siguiente: T027, en la que la autora elige los valores.
+In Progress — bloque A completo (T019 cerrada el 2026-10-19). Bloque B: E0 y G1 hechos; E0-V y E0-T pendientes; G2 se pide en cada ejecución real. Bloque C en curso: T021–T022d hechas (2026-12-19). T022f y T022g hechas (2026-12-21, decisión 11): se adopta `instructionVersion` `"2"`. T022e hecha (2026-12-21): `sarcastic_tone` 0,26 e `indirect_hint` 0,66. T023 y T023a hechas (2026-12-21): E4 cumple (`006-plan.md` §8.8). T024 hecha (2026-12-21, decisión 12): E5 cumple en |Δ| de género; estado y seguridad se cierran en T027 (`006-plan.md` §8.9). Decisión 13 (2026-12-21): `PolicyConfig` antes de L1. T027a y T027 hechas (2026-12-21): `PolicyConfig` `policyVersion` `"1"` (decisión 15). Decisión 14: Azure descartado; candidatos, el LLM y Opus-MT. Siguiente: definir T025a (prueba de concepto de Opus-MT) con la autora.
 
 Cada bloque sigue el ciclo del plan: primero la prueba (RED), después la implementación mínima (GREEN). Una tarea de implementación no se marca hasta que pasen las pruebas de su bloque.
 
@@ -91,7 +91,7 @@ No son tareas del agente. El bloque C no puede empezar hasta que estén completa
 
 - [x] **E0** — Verificar cuenta de AI Gateway: plan, compra mínima, recarga desactivada, si un método de pago puede cobrar por encima del saldo. Resuelta con la respuesta de soporte del 2026-11-20 (`006-plan.md` §8.4.3).
 - [ ] **E0-V** — ¿Está el repositorio conectado a Vercel con despliegue automático? ¿Tiene ese proyecto acceso a AI Gateway por OIDC?
-- [ ] **E0-T** — Cuentas de los candidatos de traducción aprobados. Cuota real del F0 (§8.1: discrepancia hora/mes).
+- [ ] **E0-T** — Cuentas de los candidatos de traducción aprobados. Cuota real del F0 (§8.1: discrepancia hora/mes). _Desde la decisión 14 (2026-12-21), Azure queda descartado; Opus-MT no necesita cuenta y el LLM usa la de AI Gateway (G1)._
 - [x] **G1** — Límite de gasto aprobado y aplicado: presupuesto de equipo, clave dedicada con caducidad, recarga desactivada. Aplicado y comprobado el 2026-12-18 (`006-plan.md` §8.4.4).
 - [ ] **G2** — Autorización expresa de cada ejecución, con su tope.
 
@@ -159,9 +159,11 @@ Cada tarea necesita G2. Solo datos sintéticos.
   - RED: un caso cuyo estado coincide y otro que no; marcador de contenido omitido → `needs_context` sin mirar los umbrales; con seguridad en `concernAt` o por encima → `safety_concern` con los tipos que llegan a `affectedTypeAt`; un par de género con estados distintos se señala; falta un valor → error de la política, contado aparte y no como coincidencia.
   - GREEN, formato, lint, typecheck, build y suite completa. Subcomando de `start.ts`, como `e4` y `e5`.
   - _Completa (2026-12-21): RED con 7 fallos por «Sin implementar»; GREEN con 56/56 en `evals/jev/analysis`; `prettier --check .`, `eslint .`, `tsc -b` y `build` sin errores; suite completa 2675/2675. Uso: `start.ts policy <informe> <configuración.json>`; la configuración candidata vive fuera del repo hasta T027. Comprobación cruzada con la simulación exploratoria sobre T022g, con la misma configuración candidata: mismo resultado (56/65, los mismos 9 desajustes)._
-- [ ] **T027** — Valores provisionales de `PolicyConfig` (§6): rellenar la tabla con procedencia. `policyVersion` → `"1"`. Desde la decisión 13 va antes de L1; la autora elige con el resultado de T027a delante.
+- [x] **T027** — Valores provisionales de `PolicyConfig` (§6): rellenar la tabla con procedencia. `policyVersion` → `"1"`. Desde la decisión 13 va antes de L1; la autora elige con el resultado de T027a delante.
   - Con la tabla completa, cerrar el estado y la seguridad de E5 (pares de género e inyecciones) con el análisis de T024 y registrarlo en `006-plan.md` §8.9 (decisión 12).
-- [ ] **T025** — L1: comparación de traducción. Valoración ciega de la autora, efecto en Jev, criterios eliminatorios y de orden (§5.3). Tope: 0 € (F0) + 0,10 $ (LLM+Jev).
+  - _Completa (2026-12-21): valores aprobados por la autora y escritos en §6 (decisión 15). RED: `jevPolicyConfig.test.ts` con 2 fallos por la razón esperada (tabla completa y módulo sin configuración). GREEN: 5/5; adaptador y servidor 279/279 (`composeInterpret` sigue fallando cerrado porque no hay preparador aprobado); `prettier --check .`, `eslint .`, `tsc -b` y `build` sin errores; suite completa 2675/2675. E5 cerrado en §8.9: género y seguridad cumplen; e1-36 no coincide en estado, pendiente de decisión de la autora._
+- [ ] **T025a** — Prueba de concepto de Opus-MT es-en (`006-plan.md` §9, decisión 14). **Por definir con la autora:** alcance, dependencias (necesitan aprobación), dónde se ejecuta y qué mide (tamaño, memoria, arranque en frío, latencia, conservación de emojis), con sus criterios de paso. Sin gasto.
+- [ ] **T025** — L1: comparación de traducción entre el LLM y Opus-MT (decisión 14). Valoración ciega de la autora, efecto en Jev, criterios eliminatorios y de orden (§5.3). Tope: 0 € (Opus-MT) + 0,10 $ (LLM+Jev).
 - [ ] **T026** — Implementar el adaptador del proveedor de traducción elegido en L1 (`<proveedor aprobado>.ts`).
 - [ ] **T028** — Canario (~12 casos) con línea base de la ejecución base y la cadena completa. Tope: incluido.
 - [ ] **T029** — Prueba de humo de toda la cadena: `interpretHandler` local, preparador elegido y Jev, ~10 casos en español. Estado coherente con etiquetas, procedencia completa. Tope: 0,05 $.

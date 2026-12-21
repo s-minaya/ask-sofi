@@ -130,7 +130,7 @@ Fuentes que no se repiten aquí: alcance y flujo conceptual en `roadmap.md` §9;
 
 **Pendiente de decisión de la autora:**
 
-- proveedor de traducción. Azure AI Translator (NMT) es el candidato preferente a investigar; la alternativa es un LLM, incluido el redactor de `007` (`roadmap.md` §9). Ninguno está elegido;
+- proveedor de traducción. Desde el 2026-12-21 (`006-plan.md` §9, decisión 14) los candidatos son un LLM, incluido el redactor de `007` (`roadmap.md` §9), y Opus-MT es-en, un modelo abierto que se ejecuta en nuestra propia función. Azure AI Translator queda descartado: su prueba gratuita caducó y seguir exige pasar a pago por uso. Ninguno está elegido;
 - cifra del límite de gasto de Jev y, si la traducción tiene coste, también la suya.
 
 **Decisiones aprobadas en esta spec:**
