@@ -8,49 +8,18 @@ import {
   createFakeDecisionProvider,
   type FakeScenarioName,
 } from '../infrastructure/ai/fakeDecisionProvider'
-import type {
-  EnglishPreparer,
-  PreparerInput,
-  PreparerResult,
-} from '../infrastructure/language/englishPreparation'
 import { TEST_POLICY_CONFIG } from '../test/analysisFixtures'
 import { createInterpretHandler } from './interpretHandler'
 
 const MESSAGE = 'Me hacía ilusión verte, pero bueno…'
 
-const translating: EnglishPreparer = {
-  prepare: async ({ message, context }) => ({
-    ok: true,
-    message: message.startsWith('Me hacía')
-      ? 'I was looking forward to it.'
-      : message,
-    ...(context === undefined ? {} : { context: 'Translated context.' }),
-    provenance: {
-      service: 'fake-translator',
-      result: 'translated',
-      version: 'v1',
-    },
-  }),
-}
-
-function setup(
-  scenario: FakeScenarioName = 'two-high-signals',
-  preparer: EnglishPreparer = translating,
-) {
+function setup(scenario: FakeScenarioName = 'two-high-signals') {
   const provider = createFakeDecisionProvider(scenario)
-  const inputs: PreparerInput[] = []
-  const spy: EnglishPreparer = {
-    prepare: async (input): Promise<PreparerResult> => {
-      inputs.push(input)
-      return preparer.prepare(input)
-    },
-  }
   const handler = createInterpretHandler({
     provider,
-    preparer: spy,
     policy: TEST_POLICY_CONFIG,
   })
-  return { handler, provider, inputs }
+  return { handler, provider }
 }
 
 const post = (body: unknown) =>
@@ -115,46 +84,36 @@ describe('createInterpretHandler', () => {
       expect(response.headers.get('cache-control')).toBe('no-store')
     })
 
-    it('añade a los metadatos la preparación lingüística, sin texto', async () => {
+    // Sin traducción (006-spec §2, decisión 2): los metadatos lo dicen.
+    it('marca en los metadatos que la entrada no se tradujo', async () => {
       const { handler } = setup()
 
       const { body } = await call(handler, post({ message: MESSAGE }))
 
-      expect(body.result.meta.languagePreparation).toEqual({
-        service: 'fake-translator',
-        result: 'translated',
-        version: 'v1',
-      })
+      expect(body.result.meta.languagePreparation).toBe('none')
       expect(body.result.meta.provider).toEqual({
         id: 'fake',
         observedVersion: 'unknown',
       })
     })
 
-    it('un texto sin letras se envía sin traducir y la procedencia lo recoge', async () => {
-      const { handler, inputs, provider } = setup()
+    it('el proveedor recibe el mensaje y el contexto idénticos al original, emojis compuestos incluidos', async () => {
+      const { handler, provider } = setup()
+      const message = 'Vale 👍🏽 🤷‍♀️ 👩‍❤️‍👨 🇪🇸 3️⃣'
+      const context = 'Cancelé la cena 😩'
+
+      await call(handler, post({ message, context }))
+
+      expect(provider.requests[0].assessment).toEqual({ message, context })
+    })
+
+    it('un texto sin letras llega igual al proveedor', async () => {
+      const { handler, provider } = setup()
 
       const { body } = await call(handler, post({ message: '🙃' }))
 
-      expect(inputs).toHaveLength(0)
       expect(provider.requests[0].assessment.message).toBe('🙃')
-      expect(body.result.meta.languagePreparation).toEqual({
-        result: 'skipped_no_letters',
-      })
-    })
-
-    it('Jev recibe el texto preparado, no el original', async () => {
-      const { handler, provider } = setup()
-
-      await call(
-        handler,
-        post({ message: MESSAGE, context: 'Cancelé la cena.' }),
-      )
-
-      expect(provider.requests[0].assessment).toEqual({
-        message: 'I was looking forward to it.',
-        context: 'Translated context.',
-      })
+      expect(body.result.meta.languagePreparation).toBe('none')
     })
 
     it('ni el resultado ni los metadatos contienen el mensaje, el contexto ni el expediente', async () => {
@@ -173,7 +132,6 @@ describe('createInterpretHandler', () => {
       expect(serialized).not.toContain('ilusión')
       expect(serialized).not.toContain('Contexto privado')
       expect(serialized).not.toContain('drops-hints')
-      expect(serialized).not.toContain('looking forward')
     })
   })
 
@@ -244,7 +202,7 @@ describe('createInterpretHandler', () => {
       ['un array', '[1, 2]'],
       ['una cadena', '"Vale."'],
     ])('%s → 400 invalid_input sin llamar a nadie', async (_, raw) => {
-      const { handler, provider, inputs } = setup()
+      const { handler, provider } = setup()
 
       const { response, body } = await call(handler, post(raw))
 
@@ -254,7 +212,6 @@ describe('createInterpretHandler', () => {
         error: { code: 'invalid_input', retryable: false },
       })
       expect(provider.requests).toHaveLength(0)
-      expect(inputs).toHaveLength(0)
     })
 
     it.each([
@@ -275,14 +232,13 @@ describe('createInterpretHandler', () => {
       ['un expediente que no es un objeto', { message: 'a', profile: 'often' }],
       ['un mensaje que no es una cadena', { message: 3 }],
     ])('%s → 400 invalid_input sin llamar a nadie', async (_, input) => {
-      const { handler, provider, inputs } = setup()
+      const { handler, provider } = setup()
 
       const { response, body } = await call(handler, post(input))
 
       expect(response.status).toBe(400)
       expect(body.error.code).toBe('invalid_input')
       expect(provider.requests).toHaveLength(0)
-      expect(inputs).toHaveLength(0)
     })
   })
 
@@ -305,7 +261,7 @@ describe('createInterpretHandler', () => {
 
     describe.each(PROFILE_AREAS)('área %s', (area) => {
       it.each(INVALID)('rechaza %s', async (_, value) => {
-        const { handler, provider, inputs } = setup()
+        const { handler, provider } = setup()
 
         const { response, body } = await call(
           handler,
@@ -315,7 +271,6 @@ describe('createInterpretHandler', () => {
         expect(response.status).toBe(400)
         expect(body.error).toEqual({ code: 'invalid_input', retryable: false })
         expect(provider.requests).toHaveLength(0)
-        expect(inputs).toHaveLength(0)
       })
 
       it.each(AREA_ANSWERS[area])(
@@ -474,63 +429,6 @@ describe('createInterpretHandler', () => {
       expect(provider.requests[0].readings).not.toHaveProperty('profile')
       expect(body.result.meta.profileUsed).toBe(false)
     })
-
-    it('el expediente no llega al preparador', async () => {
-      const { handler, inputs } = setup()
-
-      await call(
-        handler,
-        post({ message: MESSAGE, profile: { directness: 'drops-hints' } }),
-      )
-
-      expect(JSON.stringify(inputs)).not.toContain('drops-hints')
-    })
-  })
-
-  describe('fallos de la preparación lingüística', () => {
-    it.each([true, false])(
-      'si el preparador falla (retryable %s) responde 503 y no llama al proveedor',
-      async (retryable) => {
-        const { handler, provider } = setup('two-high-signals', {
-          prepare: async () => ({ ok: false, retryable }),
-        })
-
-        const { response, body } = await call(
-          handler,
-          post({ message: MESSAGE }),
-        )
-
-        expect(response.status).toBe(503)
-        expect(body).toEqual({
-          ok: false,
-          error: { code: 'processing_unavailable', retryable },
-        })
-        expect(provider.requests).toHaveLength(0)
-      },
-    )
-
-    it('si la salida no supera la validación mecánica responde 503 sin llamar al proveedor', async () => {
-      const { handler, provider } = setup('two-high-signals', {
-        prepare: async () => ({
-          ok: true,
-          message: 'Fine.',
-          provenance: {
-            service: 'fake-translator',
-            result: 'translated',
-            version: 'v1',
-          },
-        }),
-      })
-
-      const { response, body } = await call(
-        handler,
-        post({ message: 'Vale 👍🏽' }),
-      )
-
-      expect(response.status).toBe(503)
-      expect(body.error.retryable).toBe(false)
-      expect(provider.requests).toHaveLength(0)
-    })
   })
 
   describe('composición incompleta: falla cerrado', () => {
@@ -603,9 +501,8 @@ describe('createInterpretHandler', () => {
 
   it('una excepción inesperada no filtra su texto: 503 sin reintento', async () => {
     const handler = createInterpretHandler({
-      provider: createFakeDecisionProvider('two-high-signals'),
-      preparer: {
-        prepare: async () => {
+      provider: {
+        evaluate: async () => {
           throw new Error('clave-secreta')
         },
       },

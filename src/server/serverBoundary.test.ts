@@ -45,15 +45,12 @@ const SERVER_ONLY = [
   /\/jevDecisionProvider$/,
   /\/jevQuestions$/,
   /\/jevPolicyConfig$/,
-  /\/englishPreparation$/,
-  /\/language\//,
   /\/composeInterpret$/,
   /\/interpretHandler$/,
 ]
 
 const isServerSide = (path: string) =>
   path.startsWith('/src/server/') ||
-  path.startsWith('/src/infrastructure/language/') ||
   /^\/src\/infrastructure\/ai\/jev/.test(path) ||
   path.startsWith('/src/test/')
 

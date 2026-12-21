@@ -3,8 +3,8 @@ import type { PolicyConfig } from '../../domain/analysis/analysisPolicy'
 // Copia de la tabla de 006-plan.md §6, la fuente normativa de los valores, con
 // su procedencia allí: T022g (brazo inglés), `jev-1.16.0`, `instructionVersion`
 // "2", elegidos por la autora en T022e y T027 (decisiones 13 y 15). Un test
-// comprueba que coinciden con la tabla. Son provisionales: cambiar el modelo, las
-// instrucciones o el preparador obliga a revisarlos con el canario (§5.4).
+// comprueba que coinciden con la tabla. Son provisionales: cambiar el modelo o
+// las instrucciones obliga a revisarlos con el canario (§5.4).
 export const JEV_POLICY_CONFIG: PolicyConfig | undefined = {
   policyVersion: '1',
   safety: {

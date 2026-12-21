@@ -1,10 +1,10 @@
-import { sameEmojis } from '../../../src/infrastructure/language/englishPreparation.ts'
 import { SIGNAL_IDS } from '../../../src/domain/analysis/signalCatalog.ts'
 import {
   answerKind,
   PROFILE_AREAS,
   type ProfileAnswer,
 } from '../../../src/domain/partner-profile/partnerProfile.ts'
+import { sameEmojis } from './emojis.ts'
 import type { Fixture } from './types.ts'
 
 // Criterios de cobertura de E1 (006-plan §5.2). Los de estructura se comprueban

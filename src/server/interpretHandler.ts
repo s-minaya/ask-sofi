@@ -12,17 +12,12 @@ import {
   PROFILE_AREAS,
   type ProfileAnswers,
 } from '../domain/partner-profile/partnerProfile'
-import {
-  withEnglishPreparation,
-  type EnglishPreparer,
-} from '../infrastructure/language/englishPreparation'
 
 // Todo llega inyectado: el manejador no sabe de credenciales, de entorno ni de
 // qué proveedor hay detrás (006-plan §2). `provider` es el adaptador real de Jev
 // en producción y el fake en las pruebas.
 export type InterpretHandlerDependencies = {
   provider: DecisionProvider
-  preparer: EnglishPreparer
   policy: PolicyConfig
   limits?: InputLimits
 }
@@ -85,10 +80,9 @@ function minimized(body: unknown): unknown {
   return { ...body, profile }
 }
 
-function toResponse(
-  outcome: AnalysisOutcome,
-  preparation: ReturnType<typeof withEnglishPreparation>['preparation'],
-) {
+// La entrada llega a Jev sin traducir (006-spec §2, decisión 2). El valor fijo
+// lo dice en cada resultado y deja el campo listo por si un día se traduce.
+function toResponse(outcome: AnalysisOutcome) {
   if (!outcome.ok) return failure(outcome.error.code, outcome.error.retryable)
 
   const { result } = outcome
@@ -97,12 +91,7 @@ function toResponse(
       ok: true,
       result: {
         ...result,
-        meta: {
-          ...result.meta,
-          ...(preparation === undefined
-            ? {}
-            : { languagePreparation: preparation }),
-        },
+        meta: { ...result.meta, languagePreparation: 'none' },
       },
     },
     200,
@@ -123,8 +112,8 @@ export function createInterpretHandler(
         { Allow: 'POST' },
       )
 
-    // Composición incompleta (sin credencial, traductor o política): falla
-    // cerrado. Nunca usa el fake ni otro proveedor (006-plan §3.1).
+    // Composición incompleta (sin credencial o sin política): falla cerrado.
+    // Nunca usa el fake ni otro proveedor (006-plan §3.1).
     if (dependencies === undefined)
       return failure('processing_unavailable', false)
 
@@ -135,18 +124,13 @@ export function createInterpretHandler(
       return failure('invalid_input', false)
     }
 
-    // Una instancia por petición: guarda lo que hizo con el idioma.
-    const provider = withEnglishPreparation(
-      dependencies.preparer,
-      dependencies.provider,
-    )
     try {
       const outcome = await interpretMessage(minimized(body), {
-        provider,
+        provider: dependencies.provider,
         policy: dependencies.policy,
         limits: dependencies.limits,
       })
-      return toResponse(outcome, provider.preparation)
+      return toResponse(outcome)
     } catch {
       // Causa desconocida: prudente, y sin el texto de la excepción.
       return failure('processing_unavailable', false)

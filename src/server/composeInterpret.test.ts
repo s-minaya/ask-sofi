@@ -1,33 +1,32 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { EnglishPreparer } from '../infrastructure/language/englishPreparation'
+import { JEV_POLICY_CONFIG } from '../infrastructure/ai/jevPolicyConfig'
 import { TEST_POLICY_CONFIG } from '../test/analysisFixtures'
 import { API_KEY, gateway, withOverrides } from '../test/jevGateway'
 import { composeInterpret } from './composeInterpret'
 import { createInterpretHandler } from './interpretHandler'
 
-const preparer: EnglishPreparer = {
-  prepare: async ({ message }) => ({
-    ok: true,
-    message,
-    provenance: {
-      service: 'fake-translator',
-      result: 'already_english',
-      version: 'v1',
-    },
-  }),
-}
 const ENV = { AI_GATEWAY_API_KEY: API_KEY }
-const COMPLETE = { policy: TEST_POLICY_CONFIG, createPreparer: () => preparer }
+const COMPLETE = { policy: TEST_POLICY_CONFIG }
 
 describe('composeInterpret', () => {
   afterEach(() => vi.unstubAllEnvs())
 
-  describe('falla cerrado', () => {
-    it('con el estado actual del repositorio nunca se completa, ni con credencial', () => {
-      // Sin traductor aprobado (L1) ni PolicyConfig respaldada por experimentos.
-      expect(composeInterpret(ENV)).toBeUndefined()
+  // Sin traducción (006-plan, decisión 16) bastan la credencial y la política.
+  // La credencial es la única barrera: no existe en ningún entorno desplegado
+  // hasta que `013` y la autora lo permitan (decisión 8).
+  describe('con el estado actual del repositorio', () => {
+    it('sin credencial no se completa', () => {
+      expect(composeInterpret({})).toBeUndefined()
     })
 
+    it('con credencial se completa con la PolicyConfig del repositorio', () => {
+      const dependencies = composeInterpret(ENV)
+
+      expect(dependencies?.policy).toBe(JEV_POLICY_CONFIG)
+    })
+  })
+
+  describe('falla cerrado', () => {
     it('sin la credencial de AI Gateway', () => {
       expect(composeInterpret({}, COMPLETE)).toBeUndefined()
       expect(
@@ -44,27 +43,6 @@ describe('composeInterpret', () => {
       ).toBeUndefined()
     })
 
-    it('sin traductor aprobado', () => {
-      expect(
-        composeInterpret(ENV, { ...COMPLETE, createPreparer: () => undefined }),
-      ).toBeUndefined()
-    })
-
-    it('el traductor recibe el entorno recibido, no el del proceso', () => {
-      vi.stubEnv('AI_GATEWAY_API_KEY', 'del-proceso')
-      const received: unknown[] = []
-
-      composeInterpret(ENV, {
-        ...COMPLETE,
-        createPreparer: (env) => {
-          received.push(env)
-          return preparer
-        },
-      })
-
-      expect(received).toEqual([ENV])
-    })
-
     it('no lee el entorno del proceso: sin argumento no hay credencial', () => {
       vi.stubEnv('AI_GATEWAY_API_KEY', API_KEY)
 
@@ -72,13 +50,13 @@ describe('composeInterpret', () => {
     })
   })
 
-  describe('con las tres piezas', () => {
-    it('devuelve las dependencias del manejador, con la política recibida', () => {
+  describe('con la credencial y la política', () => {
+    it('devuelve las dependencias del manejador, con la política recibida y sin preparador', () => {
       const dependencies = composeInterpret(ENV, COMPLETE)
 
       expect(dependencies).toBeDefined()
       expect(dependencies?.policy).toBe(TEST_POLICY_CONFIG)
-      expect(dependencies?.preparer).toBe(preparer)
+      expect(dependencies).not.toHaveProperty('preparer')
     })
 
     it('el manejador resultante analiza con Jev (pasarela simulada) y nunca con el fake', async () => {
@@ -105,7 +83,7 @@ describe('composeInterpret', () => {
 
   it('un manejador sin dependencias responde 503 y no llama a la pasarela', async () => {
     const received = gateway()
-    const handler = createInterpretHandler(composeInterpret(ENV))
+    const handler = createInterpretHandler(composeInterpret({}))
 
     const response = await handler(
       new Request('https://ask-sofi.test/api/interpret', {

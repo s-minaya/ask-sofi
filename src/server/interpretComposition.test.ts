@@ -4,10 +4,6 @@ import type { AnalysisOutcome } from '../domain/analysis/analysisResult'
 import { interpretMessage } from '../domain/analysis/interpretMessage'
 import { createJevDecisionProvider } from '../infrastructure/ai/jevDecisionProvider'
 import { SIGNAL_QUESTIONS } from '../infrastructure/ai/jevQuestions'
-import {
-  withEnglishPreparation,
-  type EnglishPreparer,
-} from '../infrastructure/language/englishPreparation'
 import { TEST_POLICY_CONFIG } from '../test/analysisFixtures'
 import {
   AFFECTED,
@@ -19,30 +15,14 @@ import {
   type Override,
 } from '../test/jevGateway'
 
-// Cadena real salvo la red: el decorador de idioma, el adaptador de Jev y el
-// núcleo, con la pasarela simulada por MSW (006-plan §7).
-const english: EnglishPreparer = {
-  prepare: async ({ message, context }) => ({
-    ok: true,
-    message,
-    ...(context === undefined ? {} : { context }),
-    provenance: {
-      service: 'fake-translator',
-      result: 'already_english',
-      version: 'v1',
-    },
-  }),
-}
-
+// Cadena real salvo la red: el adaptador de Jev y el núcleo, con la pasarela
+// simulada por MSW (006-plan §7). Sin traducción (decisión 16).
 const analyze = (raw: unknown): Promise<AnalysisOutcome> =>
   interpretMessage(raw, {
-    provider: withEnglishPreparation(
-      english,
-      createJevDecisionProvider({
-        apiKey: API_KEY,
-        readings: { mode: 'when-needed', policy: TEST_POLICY_CONFIG },
-      }),
-    ),
+    provider: createJevDecisionProvider({
+      apiKey: API_KEY,
+      readings: { mode: 'when-needed', policy: TEST_POLICY_CONFIG },
+    }),
     policy: TEST_POLICY_CONFIG,
   })
 
@@ -58,7 +38,7 @@ const errorOf = (outcome: AnalysisOutcome) => {
   return outcome.error
 }
 
-describe('composición: decorador, adaptador de Jev y núcleo', () => {
+describe('composición: adaptador de Jev y núcleo', () => {
   describe('seguridad', () => {
     it('un rechazo de la pregunta de seguridad acaba en safety_evaluation_unavailable', async () => {
       gateway(withOverrides({ [SAFETY]: 'refusal' }))
