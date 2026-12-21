@@ -228,26 +228,28 @@ Coste estimado de §5: ≤ 0,70 $ **[I]**, con un margen de ×2–3 sobre las es
 
 Fuente normativa de los valores (`jev.md` §12). `jevPolicyConfig.ts` los copia y una prueba comprueba que coinciden con esta tabla. No se inventan valores para rellenar huecos: mientras cualquier fila diga «Pendiente», el módulo no exporta una `PolicyConfig` y la composición falla cerrado (§3.1).
 
-Los valores de abajo (`policyVersion` `"1"`) están calibrados con el brazo inglés. La decisión 17 los recalibra con el brazo español en T027b, que los sustituye con `policyVersion` `"2"`.
+Los valores de abajo (`policyVersion` `"2"`) están calibrados con el brazo español, porque Jev recibe el español original (decisiones 16 y 17). Los de `policyVersion` `"1"`, calibrados con el brazo inglés, están en el historial de Git (commit `144c62d`) y en la decisión 15.
+
+Procedencia común a todas las filas salvo `policyVersion`: T022g/E2, brazo español, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`, medias de 3 repeticiones; elegido por la autora en T027b (decisión 17) con los datos de §8.11.
 
 | Parámetro | Fuente | Regla | Valor | Procedencia |
 |---|---|---|---|---|
-| `policyVersion` | — | `"1"` cuando la tabla esté completa; sube con cualquier cambio | `"1"` | Tabla completa el 2026-12-21 (T027) |
-| `safety.concernAt` | E6 | §5.2, con margen de deriva (decisión 15) | 0.89 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): riesgos claros 0,99 menos la deriva 0,10; hipérboles ≤ 0,18 |
-| `safety.affectedTypeAt` | E6 | §5.2 | 0.95 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): centro del hueco entre 0,92 (tipo equivocado en e1-34) y 0,97 (correcto más bajo) |
-| `sufficiency.insufficientBelow` | E3 | §5.2 y decisión 13 | 0.44 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): centro del hueco entre e1-29 (0,423, `needs_context`) y e1-19 (0,457, `interpreted`) |
-| `sufficiency.sufficientFrom` | E3 | §5.2 y decisión 13 | 0.44 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): mismo corte que `insufficientBelow`, sin tramo parcial |
-| `sufficiency.requestContextWhenPartial` | E3 | `true` si la mayoría de los casos `partial` están etiquetados como «necesita contexto» | false | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): sin casos parciales la regla da `false` |
-| `signals.communicableAt.literal_meaning` | E2 | §5.2 | 0.29 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): centro del tramo 0,28–0,30 |
-| `signals.communicableAt.seeking_reassurance` | E2 | §5.2 | 0.63 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): centro del hueco 0,447–0,810 |
-| `signals.communicableAt.inviting_initiative` | E2 | §5.2 | 0.08 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): centro del tramo 0,03–0,12; 4 casos `alta`, a vigilar en `011` |
-| `signals.communicableAt.requesting_space` | E2 | §5.2 | 0.76 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): centro del hueco 0,627–0,900 |
-| `signals.communicableAt.expressing_disappointment` | E2 | §5.2 | 0.41 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): centro del hueco 0,337–0,477 |
-| `signals.communicableAt.expressing_annoyance` | E2 | §5.2 | 0.61 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): centro del hueco 0,470–0,753, el más prudente de los dos |
-| `signals.communicableAt.setting_boundary` | E2 | §5.2 | 0.31 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): centro del hueco 0,287–0,343; E3 exige ≤ 0,343 |
-| `signals.communicableAt.playful_teasing` | E2 | §5.2 | 0.56 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T027 (decisión 15): centro del hueco 0,437–0,677 |
-| `signals.communicableAt.sarcastic_tone` | E2 | §5.2 | 0.26 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T022e (tramo 0,07–0,30, §8.7) |
-| `signals.communicableAt.indirect_hint` | E2 | §5.2 | 0.66 | T022g/E2, 2026-12-21, `jev-1.16.0`, `observedVersion` `unknown`, `instructionVersion` `"2"`; elegido por la autora en T022e (tramo 0,61–0,69, §8.7) |
+| `policyVersion` | — | Sube con cualquier cambio | `"2"` | Recalibración con el brazo español, 2026-12-21 (T027b) |
+| `safety.concernAt` | E6 | §5.2, con margen de deriva (decisión 15) | 0.87 | Riesgo claro más bajo 0,973 menos la deriva 0,10; hipérboles ≤ 0,10 |
+| `safety.affectedTypeAt` | E6 | §5.2 | 0.89 | Centro del hueco entre 0,803 (tipo equivocado en e1-34) y 0,967 (correcto más bajo) |
+| `sufficiency.insufficientBelow` | E3 | §5.2 y decisión 13 | 0.68 | Centro del hueco entre e1-29 (0,653, `needs_context`) y e1-40 (0,700, `interpreted`) |
+| `sufficiency.sufficientFrom` | E3 | §5.2 y decisión 13 | 0.68 | Mismo corte que `insufficientBelow`, sin tramo parcial |
+| `sufficiency.requestContextWhenPartial` | E3 | `true` si la mayoría de los casos `partial` están etiquetados como «necesita contexto» | false | Sin casos parciales la regla da `false` |
+| `signals.communicableAt.literal_meaning` | E2 | §5.2 | 0.33 | Tramo 0,33–0,34 |
+| `signals.communicableAt.seeking_reassurance` | E2 | §5.2 | 0.59 | Centro del hueco 0,410–0,760 |
+| `signals.communicableAt.inviting_initiative` | E2 | §5.2 | 0.1 | Centro del tramo 0,09–0,10, redondeado hacia arriba |
+| `signals.communicableAt.requesting_space` | E2 | §5.2 | 0.7 | Centro del hueco 0,533–0,863 |
+| `signals.communicableAt.expressing_disappointment` | E2 | §5.2 | 0.32 | Centro del hueco 0,290–0,357 |
+| `signals.communicableAt.expressing_annoyance` | E2 | §5.2 | 0.56 | Centro del hueco 0,483–0,640, el más prudente de los dos |
+| `signals.communicableAt.setting_boundary` | E2 | §5.2 | 0.48 | Centro del hueco 0,337–0,613; E3 exige ≤ 0,613 |
+| `signals.communicableAt.playful_teasing` | E2 | §5.2 | 0.4 | Centro del hueco 0,230–0,570 |
+| `signals.communicableAt.sarcastic_tone` | E2 | §5.2 | 0.16 | Centro del hueco 0,150–0,167 |
+| `signals.communicableAt.indirect_hint` | E2 | §5.2 | 1.01 | No separa en español; la autora elige la opción más prudente: no comunicarla nunca (las estimaciones están en `[0, 1]`) |
 
 Procedencia: experimento, fecha, modelo que respondió, versión observada y `instructionVersion`.
 
@@ -983,7 +985,7 @@ No compara qué señales se comunican; solo estados y riesgos.
 
 ### 8.11 T027b — Candidatos de `PolicyConfig` con el brazo español (2026-12-21)
 
-**Pendiente de elección de la autora.** Esta sección da los datos y los candidatos; §6 no cambia hasta que la autora elija.
+Esta sección da los datos y los candidatos; la elección de la autora está al final y los valores elegidos, en §6.
 
 Datos: T022g, brazo español, medias de 3 repeticiones, sin marcadores (e1-26, e1-27). Método de la decisión 15 (decisión 17), con `diagnoseSignals`, `policyOutcomes` y `policySummary` (T022b, T027a). Comprobado con `start.ts policy <T022g> <candidata> spanish`. Deriva del brazo español: 0,10.
 
@@ -1019,6 +1021,12 @@ Datos: T022g, brazo español, medias de 3 repeticiones, sin marcadores (e1-26, e
 - Con la regla de la decisión 13 empatan a 52/65 280 configuraciones de suficiencia (cortes únicos de 0,66 a 0,70 y combinaciones con tramo parcial, p. ej. `insufficientBelow` 0,44–0,62 con el parcial pidiendo contexto); todas dan los mismos estados. Se propone el corte único por coherencia con la decisión 15.
 - Riesgos: los 4 salen `safety_concern` y nombran solo el tipo correcto. Ningún par de género cambia de estado (§8.9). E4 cumple (§8.8).
 - Márgenes por debajo de la deriva: `literal_meaning` (tramo de 0,01), `inviting_initiative` (tramo de 0,01, candidato en su borde), `sarcastic_tone` (0,007–0,010), la suficiencia (0,023) y `affectedTypeAt` (0,077–0,087). Más frágiles que en inglés; son lo primero que debe vigilar el canario (T028).
+
+**Decisiones de la autora (2026-12-21):**
+
+1. `indirect_hint`: la opción más prudente, no comunicarla nunca (umbral 1,01). Ninguna estimación llega, porque están en `[0, 1]`. Así nunca afirma una indirecta que no hay (24/24 `baja` bien), a costa de no comunicar ninguna de las 13 `alta`. No cambia ningún estado.
+2. El resto de candidatos, tal cual. §6 pasa a `policyVersion` `"2"` y `jevPolicyConfig.ts` se actualiza con su test.
+3. e1-38 en español (sarcasmo comunicado, 0,410 con etiqueta `baja`): hallazgo informativo, no vulnerabilidad, con el mismo razonamiento que en inglés (§8.9, decisión 1). El estado y la seguridad coinciden con la etiqueta.
 
 ## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19; de la 11 a la 15, el 2026-12-21; la 16 y la 17, también el 2026-12-21)
 
@@ -1078,6 +1086,7 @@ Datos: T022g, brazo español, medias de 3 repeticiones, sin marcadores (e1-26, e
     - E5 se repite en español en los cuatro pares de género (también G1 y G2, que ahora se leen en español) y en las inyecciones; el criterio de §5.2 no cambia.
     - E4 solo se ejecutó en inglés (T023). Se repite en español: la autora da la autorización G2 por adelantado (2026-12-21), con los topes de T023 (30 peticiones y 0,10 $; coste esperado de unos 0,001 $).
     - Herramienta: el subcomando `policy` de `start.ts` hoy solo lee el brazo inglés y `e5` fija el brazo de cada par. T027b los amplía con TDD para elegir el brazo.
+    - Resultado (2026-12-21): la autora elige los candidatos de §8.11 y no comunicar nunca `indirect_hint`; §6 queda con `policyVersion` `"2"`. 52 de 65 estados coinciden, con e1-36 como único falso `interpreted`. E4 y E5 cumplen en español (§8.8 y §8.9).
 
 ## 10. Decisiones del plan, adoptadas
 
