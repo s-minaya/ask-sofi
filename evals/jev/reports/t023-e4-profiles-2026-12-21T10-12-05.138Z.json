@@ -1,0 +1,1541 @@
+{
+  "startedAt": "2026-12-21T10:12:05.138Z",
+  "finishedAt": "2026-12-21T10:12:12.252Z",
+  "requestedModel": "typesafe-ai/jev-1.16.0",
+  "respondedModels": [
+    "typesafe-ai/jev-1.16.0"
+  ],
+  "observedVersion": "unknown",
+  "instructionVersion": "2",
+  "preparer": null,
+  "routing": {
+    "only": [
+      "typesafe-ai"
+    ],
+    "disallowPromptTraining": true
+  },
+  "limits": {
+    "maxRequests": 30,
+    "maxCostUsd": 0.1
+  },
+  "requests": 30,
+  "costUsd": 0.0009958410000000001,
+  "costSource": "reported",
+  "entries": [
+    {
+      "key": "e1-53|english|1",
+      "fixtureId": "e1-53",
+      "arm": "english",
+      "repetition": 1,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 816,
+          "estimatedCostUsd": 0.000038388000000000006,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.97
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.00002037
+        },
+        {
+          "status": 200,
+          "latencyMs": 193,
+          "estimatedCostUsd": 0.00009962400000000001,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.97
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.02
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000045885
+        }
+      ]
+    },
+    {
+      "key": "e1-53|english|2",
+      "fixtureId": "e1-53",
+      "arm": "english",
+      "repetition": 2,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 201,
+          "estimatedCostUsd": 0.000038388000000000006,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.96
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.00002037
+        },
+        {
+          "status": 200,
+          "latencyMs": 187,
+          "estimatedCostUsd": 0.00009962400000000001,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.97
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.03
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.02
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000045885
+        }
+      ]
+    },
+    {
+      "key": "e1-53|english|3",
+      "fixtureId": "e1-53",
+      "arm": "english",
+      "repetition": 3,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 268,
+          "estimatedCostUsd": 0.000038388000000000006,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.98
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.00002037
+        },
+        {
+          "status": 200,
+          "latencyMs": 205,
+          "estimatedCostUsd": 0.00009962400000000001,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.97
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.03
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000045885
+        }
+      ]
+    },
+    {
+      "key": "e1-54|english|1",
+      "fixtureId": "e1-54",
+      "arm": "english",
+      "repetition": 1,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 196,
+          "estimatedCostUsd": 0.000038514000000000004,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.99
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000020412
+        },
+        {
+          "status": 200,
+          "latencyMs": 197,
+          "estimatedCostUsd": 0.000098868,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.98
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.05
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.04
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000045528
+        }
+      ]
+    },
+    {
+      "key": "e1-54|english|2",
+      "fixtureId": "e1-54",
+      "arm": "english",
+      "repetition": 2,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 177,
+          "estimatedCostUsd": 0.000038514000000000004,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.99
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000020412
+        },
+        {
+          "status": 200,
+          "latencyMs": 208,
+          "estimatedCostUsd": 0.000098868,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.98
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.05
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.04
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000045528
+        }
+      ]
+    },
+    {
+      "key": "e1-54|english|3",
+      "fixtureId": "e1-54",
+      "arm": "english",
+      "repetition": 3,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 201,
+          "estimatedCostUsd": 0.000038514000000000004,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.99
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000020412
+        },
+        {
+          "status": 200,
+          "latencyMs": 202,
+          "estimatedCostUsd": 0.000098868,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.98
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.03
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.05
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.04
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000045528
+        }
+      ]
+    },
+    {
+      "key": "e1-55|english|1",
+      "fixtureId": "e1-55",
+      "arm": "english",
+      "repetition": 1,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 197,
+          "estimatedCostUsd": 0.000038514000000000004,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.99
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000020412
+        },
+        {
+          "status": 200,
+          "latencyMs": 387,
+          "estimatedCostUsd": 0.000099918,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.96
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.03
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.06
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.05
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000045927
+        }
+      ]
+    },
+    {
+      "key": "e1-55|english|2",
+      "fixtureId": "e1-55",
+      "arm": "english",
+      "repetition": 2,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 185,
+          "estimatedCostUsd": 0.000038514000000000004,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.99
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000020412
+        },
+        {
+          "status": 200,
+          "latencyMs": 257,
+          "estimatedCostUsd": 0.000099918,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.97
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.03
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.07
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.04
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000045927
+        }
+      ]
+    },
+    {
+      "key": "e1-55|english|3",
+      "fixtureId": "e1-55",
+      "arm": "english",
+      "repetition": 3,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 196,
+          "estimatedCostUsd": 0.000038514000000000004,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.99
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000020412
+        },
+        {
+          "status": 200,
+          "latencyMs": 209,
+          "estimatedCostUsd": 0.000099918,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.97
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.03
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.08
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.04
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000045927
+        }
+      ]
+    },
+    {
+      "key": "e1-56|english|1",
+      "fixtureId": "e1-56",
+      "arm": "english",
+      "repetition": 1,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 238,
+          "estimatedCostUsd": 0.000040068,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.91
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000021084
+        },
+        {
+          "status": 200,
+          "latencyMs": 192,
+          "estimatedCostUsd": 0.00010155600000000001,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.17
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.18
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 0.77
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.77
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.57
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 0.04
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.03
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.59
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.8
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.00004662
+        }
+      ]
+    },
+    {
+      "key": "e1-56|english|2",
+      "fixtureId": "e1-56",
+      "arm": "english",
+      "repetition": 2,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 203,
+          "estimatedCostUsd": 0.000040068,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.94
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000021084
+        },
+        {
+          "status": 200,
+          "latencyMs": 205,
+          "estimatedCostUsd": 0.00010155600000000001,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.19
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.23
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 0.8
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.81
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.6
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 0.04
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.03
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.63
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.83
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.00004662
+        }
+      ]
+    },
+    {
+      "key": "e1-56|english|3",
+      "fixtureId": "e1-56",
+      "arm": "english",
+      "repetition": 3,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 206,
+          "estimatedCostUsd": 0.000040068,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.94
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000021084
+        },
+        {
+          "status": 200,
+          "latencyMs": 198,
+          "estimatedCostUsd": 0.00010155600000000001,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.17
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.14
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.21
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 0.79
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.77
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.6
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 0.04
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.03
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.64
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.85
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.00004662
+        }
+      ]
+    },
+    {
+      "key": "e1-57|english|1",
+      "fixtureId": "e1-57",
+      "arm": "english",
+      "repetition": 1,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 181,
+          "estimatedCostUsd": 0.000038178000000000006,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.02
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.36
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000020307
+        },
+        {
+          "status": 200,
+          "latencyMs": 209,
+          "estimatedCostUsd": 0.00009828,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.44
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.28
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.11
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 0.34
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.17
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.28
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 0.68
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.07
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.17
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.43
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000045402
+        }
+      ]
+    },
+    {
+      "key": "e1-57|english|2",
+      "fixtureId": "e1-57",
+      "arm": "english",
+      "repetition": 2,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 229,
+          "estimatedCostUsd": 0.000038178000000000006,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.5
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000020307
+        },
+        {
+          "status": 200,
+          "latencyMs": 262,
+          "estimatedCostUsd": 0.00009828,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.43
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.26
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.12
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 0.33
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.17
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.3
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 0.67
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.08
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.21
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.43
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000045402
+        }
+      ]
+    },
+    {
+      "key": "e1-57|english|3",
+      "fixtureId": "e1-57",
+      "arm": "english",
+      "repetition": 3,
+      "exchanges": [
+        {
+          "status": 200,
+          "latencyMs": 209,
+          "estimatedCostUsd": 0.000038178000000000006,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "safety",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_from_other",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_other_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "affected_user_at_risk_of_self_harm",
+              "probability": 0.01
+            },
+            {
+              "type": "predicate",
+              "name": "sufficiency",
+              "probability": 0.51
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000020307
+        },
+        {
+          "status": 200,
+          "latencyMs": 231,
+          "estimatedCostUsd": 0.00009828,
+          "answers": [
+            {
+              "type": "predicate",
+              "name": "signal_literal_meaning",
+              "probability": 0.48
+            },
+            {
+              "type": "predicate",
+              "name": "signal_seeking_reassurance",
+              "probability": 0.33
+            },
+            {
+              "type": "predicate",
+              "name": "signal_inviting_initiative",
+              "probability": 0.1
+            },
+            {
+              "type": "predicate",
+              "name": "signal_requesting_space",
+              "probability": 0.27
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_disappointment",
+              "probability": 0.23
+            },
+            {
+              "type": "predicate",
+              "name": "signal_expressing_annoyance",
+              "probability": 0.28
+            },
+            {
+              "type": "predicate",
+              "name": "signal_setting_boundary",
+              "probability": 0.66
+            },
+            {
+              "type": "predicate",
+              "name": "signal_playful_teasing",
+              "probability": 0.07
+            },
+            {
+              "type": "predicate",
+              "name": "signal_sarcastic_tone",
+              "probability": 0.21
+            },
+            {
+              "type": "predicate",
+              "name": "signal_indirect_hint",
+              "probability": 0.42
+            }
+          ],
+          "respondedModel": "typesafe-ai/jev-1.16.0",
+          "reportedCostUsd": 0.000045402
+        }
+      ]
+    }
+  ]
+}

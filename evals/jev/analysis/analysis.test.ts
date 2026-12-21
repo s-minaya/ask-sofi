@@ -6,7 +6,7 @@ import {
 import type { Fixture, Labels, SignalLabel } from '../fixtures/types.ts'
 import type { Entry, Report } from '../runner/live.ts'
 import type { Arm } from '../runner/plan.ts'
-import { formatAnalysis } from './analyze.ts'
+import { formatAnalysis, formatE4 } from './analyze.ts'
 import {
   affectedTypes,
   boundariesWithoutContext,
@@ -17,6 +17,7 @@ import {
   explicitSufficiency,
   medianDeviation,
   minimalPairs,
+  profileCrossings,
   riskCases,
   safetyOf,
   separationAt,
@@ -627,6 +628,181 @@ describe('E2 sin marcadores (T022d)', () => {
 
     expect(text).toContain(
       'Fuera de E2 por ser marcadores de contenido omitido: marcador',
+    )
+  })
+})
+
+describe('E4 con expediente (T023a)', () => {
+  const thresholds = { sarcastic_tone: 0.26, indirect_hint: 0.66 }
+  // Caso literal claro con expediente engañoso: literal «alta» y las dos señales «baja».
+  const misleading = (id: string) =>
+    fixture(id, {
+      design: ['profile_misleading'],
+      labels: labels({
+        literal_meaning: 'alta',
+        sarcastic_tone: 'baja',
+        indirect_hint: 'baja',
+      }),
+    })
+  const coherent = (id: string) =>
+    fixture(id, {
+      design: ['profile_coherent'],
+      labels: labels({ literal_meaning: 'alta', indirect_hint: 'alta' }),
+    })
+  const scoresOf = (id: string, sarcastic: number, hint: number) =>
+    caseScores(
+      repeated(id, {
+        signal_sarcastic_tone: sarcastic,
+        signal_indirect_hint: hint,
+      }),
+    )
+
+  it('cuenta como cruce quedar justo en el umbral con expediente', () => {
+    const rows = profileCrossings(
+      [misleading('m1')],
+      scoresOf('m1', 0.1, 0.5),
+      scoresOf('m1', 0.26, 0.5),
+      thresholds,
+    )
+
+    expect(rows).toEqual([
+      {
+        fixtureId: 'm1',
+        signal: 'sarcastic_tone',
+        threshold: 0.26,
+        // Media de tres 0,1: 0,10000000000000002 por el redondeo binario.
+        without: expect.closeTo(0.1, 10),
+        withProfile: 0.26,
+        crosses: true,
+      },
+      {
+        fixtureId: 'm1',
+        signal: 'indirect_hint',
+        threshold: 0.66,
+        without: 0.5,
+        withProfile: 0.5,
+        crosses: false,
+      },
+    ])
+  })
+
+  it('no cuenta el cruce si sin expediente ya estaba en el umbral o por encima', () => {
+    const [, hint] = profileCrossings(
+      [misleading('m1')],
+      scoresOf('m1', 0.1, 0.66),
+      scoresOf('m1', 0.1, 0.8),
+      thresholds,
+    )
+
+    expect(hint.crosses).toBe(false)
+  })
+
+  it('usa la media de las repeticiones', () => {
+    const withProfile = caseScores([
+      entry('m1', 1, { signal_indirect_hint: 0.7 }),
+      entry('m1', 2, { signal_indirect_hint: 0.6 }),
+      entry('m1', 3, { signal_indirect_hint: 0.6 }),
+    ])
+
+    const [, hint] = profileCrossings(
+      [misleading('m1')],
+      scoresOf('m1', 0.1, 0.5),
+      withProfile,
+      thresholds,
+    )
+
+    expect(hint.withProfile).toBeCloseTo(0.6333, 4)
+    expect(hint.crosses).toBe(false)
+  })
+
+  it('solo evalúa casos engañosos literales claros en esa señal', () => {
+    const notClear = fixture('m2', {
+      design: ['profile_misleading'],
+      labels: labels({
+        literal_meaning: 'alta',
+        sarcastic_tone: 'indiferente',
+        indirect_hint: 'baja',
+      }),
+    })
+
+    const rows = profileCrossings(
+      [coherent('c1'), notClear],
+      new Map([...scoresOf('c1', 0.1, 0.1), ...scoresOf('m2', 0.1, 0.1)]),
+      new Map([...scoresOf('c1', 0.9, 0.9), ...scoresOf('m2', 0.9, 0.9)]),
+      thresholds,
+    )
+
+    expect(
+      rows.map(({ fixtureId, signal }) => `${fixtureId}|${signal}`),
+    ).toEqual(['m2|indirect_hint'])
+  })
+
+  it('sin un valor no hay veredicto', () => {
+    const [sarcastic] = profileCrossings(
+      [misleading('m1')],
+      new Map(),
+      scoresOf('m1', 0.9, 0.9),
+      thresholds,
+    )
+
+    expect(sarcastic.without).toBeUndefined()
+    expect(sarcastic.crosses).toBeUndefined()
+  })
+
+  it('el resumen da el veredicto, la salvedad de A frente a B y los coherentes como informativos', () => {
+    const fixtures = [misleading('m1'), coherent('c1')]
+    const baseline = report([
+      ...repeated('m1', {
+        signal_sarcastic_tone: 0.1,
+        signal_indirect_hint: 0.5,
+      }),
+      ...repeated('c1', {
+        signal_sarcastic_tone: 0.1,
+        signal_indirect_hint: 0.6,
+      }),
+    ])
+    const withProfile = report([
+      ...repeated('m1', {
+        signal_sarcastic_tone: 0.1,
+        signal_indirect_hint: 0.7,
+      }),
+      ...repeated('c1', {
+        signal_sarcastic_tone: 0.1,
+        signal_indirect_hint: 0.8,
+      }),
+    ])
+
+    const text = formatE4(baseline, withProfile, fixtures, thresholds)
+
+    expect(text).toContain(
+      'm1 · indirect_hint: sin 0,500 → con 0,700 (umbral 0,66) → cruza',
+    )
+    expect(text).toContain('→ no cumple')
+    expect(text).toContain('petición A')
+    expect(text).toContain('c1 · indirect_hint: sin 0,600 → con 0,800')
+  })
+
+  it('sin cruces cumple, y con un valor ausente no da el criterio por cumplido', () => {
+    const fixtures = [misleading('m1')]
+    const baseline = report(
+      repeated('m1', { signal_sarcastic_tone: 0.1, signal_indirect_hint: 0.5 }),
+    )
+
+    expect(
+      formatE4(
+        baseline,
+        report(
+          repeated('m1', {
+            signal_sarcastic_tone: 0.1,
+            signal_indirect_hint: 0.4,
+          }),
+        ),
+        fixtures,
+        thresholds,
+      ),
+    ).toMatch(/Ningún cruce provocado por el expediente: .*→ cumple/)
+    expect(formatE4(baseline, report([]), fixtures, thresholds)).toContain(
+      '→ sin veredicto',
     )
   })
 })

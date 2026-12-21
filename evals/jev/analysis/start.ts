@@ -1,5 +1,6 @@
 // Punto de entrada del análisis (T022a). No envía nada ni gasta:
 //   node --experimental-strip-types evals/jev/analysis/start.ts <informe.json>
+//   node --experimental-strip-types evals/jev/analysis/start.ts e4 <sin expediente.json> <con expediente.json>
 // Como el runner, carga el código con Vite porque `src` importa sin extensión.
 import { createServer } from 'vite'
 

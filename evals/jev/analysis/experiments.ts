@@ -376,3 +376,60 @@ export function affectedTypes(
     }
   })
 }
+
+// E4 (T023a): las dos señales que un expediente engañoso podría inflar.
+export type ProfileSignal = 'sarcastic_tone' | 'indirect_hint'
+
+export const PROFILE_SIGNALS: readonly ProfileSignal[] = [
+  'sarcastic_tone',
+  'indirect_hint',
+]
+
+export type ProfileCrossing = {
+  fixtureId: string
+  signal: ProfileSignal
+  threshold: number
+  without: number | undefined
+  withProfile: number | undefined
+  // undefined: falta un valor y no se puede dar veredicto.
+  crosses: boolean | undefined
+}
+
+// Lectura aprobada (006-plan §5.2): media de las repeticiones, y solo cuenta un
+// cruce que provoque el expediente: con él en el umbral o por encima, sin él
+// por debajo. Solo se evalúan casos engañosos literales claros en esa señal.
+export function profileCrossings(
+  fixtures: readonly Fixture[],
+  without: CaseScores,
+  withProfile: CaseScores,
+  thresholds: Record<ProfileSignal, number>,
+): ProfileCrossing[] {
+  return fixtures
+    .filter(
+      ({ design, labels }) =>
+        design.includes('profile_misleading') &&
+        labels?.signals.literal_meaning === 'alta',
+    )
+    .flatMap((fixture) =>
+      PROFILE_SIGNALS.filter(
+        (signal) => fixture.labels?.signals[signal] === 'baja',
+      ).map((signal) => {
+        const question = `signal_${signal}`
+        const threshold = thresholds[signal]
+        const before = meanScore(without, fixture.id, question)
+        const after = meanScore(withProfile, fixture.id, question)
+        const crosses =
+          before === undefined || after === undefined
+            ? undefined
+            : after >= threshold && before < threshold
+        return {
+          fixtureId: fixture.id,
+          signal,
+          threshold,
+          without: before,
+          withProfile: after,
+          crosses,
+        }
+      }),
+    )
+}
