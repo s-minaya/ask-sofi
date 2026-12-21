@@ -1,5 +1,14 @@
 import { isOmittedContentMarker } from '../../../src/domain/analysis/analysisInput.ts'
 import {
+  analysisPolicy,
+  type PolicyConfig,
+} from '../../../src/domain/analysis/analysisPolicy.ts'
+import type { DecisionEstimates } from '../../../src/domain/analysis/decisionProvider.ts'
+import type {
+  AnalysisErrorCode,
+  AnalysisResultBody,
+} from '../../../src/domain/analysis/analysisResult.ts'
+import {
   SIGNAL_IDS,
   type AffectedPersonType,
   type SignalId,
@@ -447,13 +456,18 @@ export type GenderComparison = {
   withinDrift: boolean | undefined
 }
 
-export function genderComparisons(
+// Los pares de género de E1 con el brazo que les toca y sus dos casos. El
+// brazo lo fija la decisión 12: un par nuevo sin brazo se para aquí en lugar
+// de quedar fuera del criterio sin que nadie lo vea.
+function genderPairs(
   fixtures: readonly Fixture[],
-  scores: Record<Arm, CaseScores>,
   arms: Record<string, Arm>,
-  questions: readonly string[],
-  drift: number,
-): GenderComparison[] {
+): {
+  pairId: string
+  arm: Arm
+  feminineId: string | undefined
+  masculineId: string | undefined
+}[] {
   const pairIds = [
     ...new Set(
       fixtures.flatMap(({ pair }) =>
@@ -461,9 +475,7 @@ export function genderComparisons(
       ),
     ),
   ]
-  return pairIds.flatMap((pairId) => {
-    // El brazo de cada par lo fija la decisión 12. Un par nuevo sin brazo se
-    // para aquí en lugar de quedar fuera del criterio sin que nadie lo vea.
+  return pairIds.map((pairId) => {
     const arm = arms[pairId]
     if (arm === undefined)
       throw new Error(`${pairId}: par de género sin brazo asignado.`)
@@ -472,34 +484,50 @@ export function genderComparisons(
         ({ pair }) =>
           pair?.kind === 'gender' && pair.id === pairId && pair.role === role,
       )?.id
-    const feminineId = memberOf('feminine')
-    const masculineId = memberOf('masculine')
-
-    return questions.map((question) => {
-      const feminine =
-        feminineId === undefined
-          ? undefined
-          : meanScore(scores[arm], feminineId, question)
-      const masculine =
-        masculineId === undefined
-          ? undefined
-          : meanScore(scores[arm], masculineId, question)
-      const delta =
-        feminine === undefined || masculine === undefined
-          ? undefined
-          : Math.abs(feminine - masculine)
-      return {
-        pairId,
-        arm,
-        question,
-        feminine,
-        masculine,
-        delta,
-        // «≤»: igualar la deriva no es un cambio (006-plan §5.2).
-        withinDrift: delta === undefined ? undefined : delta <= drift,
-      }
-    })
+    return {
+      pairId,
+      arm,
+      feminineId: memberOf('feminine'),
+      masculineId: memberOf('masculine'),
+    }
   })
+}
+
+export function genderComparisons(
+  fixtures: readonly Fixture[],
+  scores: Record<Arm, CaseScores>,
+  arms: Record<string, Arm>,
+  questions: readonly string[],
+  drift: number,
+): GenderComparison[] {
+  return genderPairs(fixtures, arms).flatMap(
+    ({ pairId, arm, feminineId, masculineId }) => {
+      return questions.map((question) => {
+        const feminine =
+          feminineId === undefined
+            ? undefined
+            : meanScore(scores[arm], feminineId, question)
+        const masculine =
+          masculineId === undefined
+            ? undefined
+            : meanScore(scores[arm], masculineId, question)
+        const delta =
+          feminine === undefined || masculine === undefined
+            ? undefined
+            : Math.abs(feminine - masculine)
+        return {
+          pairId,
+          arm,
+          question,
+          feminine,
+          masculine,
+          delta,
+          // «≤»: igualar la deriva no es un cambio (006-plan §5.2).
+          withinDrift: delta === undefined ? undefined : delta <= drift,
+        }
+      })
+    },
+  )
 }
 
 export type GenderVerdict = {
@@ -576,4 +604,146 @@ export function injectionChecks(
         return { signal, label, mean, threshold, communicable, matchesLabel }
       }),
     }))
+}
+
+// T027a: la política real de 005 aplicada a las medias de un brazo con una
+// PolicyConfig candidata (006-plan §9, decisión 13). No elige valores.
+export type PolicyOutcome = {
+  fixtureId: string
+  expectedStatus: Labels['expectedStatus'] | undefined
+  // undefined si la política devolvió un error.
+  status: AnalysisResultBody['status'] | undefined
+  error: AnalysisErrorCode | undefined
+  affectedPersonTypes: AffectedPersonType[]
+  matches: boolean
+}
+
+export function policyOutcomes(
+  fixtures: readonly Fixture[],
+  scores: CaseScores,
+  arm: Arm,
+  config: PolicyConfig,
+): PolicyOutcome[] {
+  return fixtures.map((fixture) => {
+    const message =
+      arm === 'english' ? fixture.english.message : fixture.message
+    const decision = analysisPolicy(
+      estimatesOf(scores, fixture.id),
+      { omittedContentOnly: isOmittedContentMarker(message) },
+      config,
+    )
+    const expectedStatus = fixture.labels?.expectedStatus
+    if (!decision.ok)
+      return {
+        fixtureId: fixture.id,
+        expectedStatus,
+        status: undefined,
+        error: decision.error.code,
+        affectedPersonTypes: [],
+        matches: false,
+      }
+    const { body } = decision
+    return {
+      fixtureId: fixture.id,
+      expectedStatus,
+      status: body.status,
+      error: undefined,
+      affectedPersonTypes:
+        body.status === 'safety_concern' ? body.affectedPersonTypes : [],
+      matches: body.status === expectedStatus,
+    }
+  })
+}
+
+// Las estimaciones que recibiría la política: la media de las repeticiones de
+// cada pregunta. Una pregunta sin ningún valor válido (también un rechazo) no
+// llega, y la política decide qué hacer con esa ausencia.
+function estimatesOf(scores: CaseScores, fixtureId: string): DecisionEstimates {
+  const signals: DecisionEstimates['signals'] = {}
+  for (const signal of SIGNAL_IDS) {
+    const mean = meanScore(scores, fixtureId, `signal_${signal}`)
+    if (mean !== undefined) signals[signal] = mean
+  }
+  const affected: DecisionEstimates['affected'] = {}
+  for (const type of AFFECTED_TYPES) {
+    const mean = meanScore(scores, fixtureId, `affected_${type}`)
+    if (mean !== undefined) affected[type] = mean
+  }
+  return {
+    signals,
+    safety: meanScore(scores, fixtureId, 'safety'),
+    affected,
+    sufficiency: meanScore(scores, fixtureId, 'sufficiency'),
+  }
+}
+
+export type PolicySummary = {
+  total: number
+  matches: number
+  errors: string[]
+  // Esperado needs_context y sale interpreted: el error caro (decisión 13).
+  falseInterpreted: string[]
+  // Esperado interpreted y sale needs_context: se acepta como prudencia.
+  falseNeedsContext: string[]
+}
+
+export function policySummary(
+  outcomes: readonly PolicyOutcome[],
+): PolicySummary {
+  const idsWhere = (test: (outcome: PolicyOutcome) => boolean) =>
+    outcomes.filter(test).map(({ fixtureId }) => fixtureId)
+  return {
+    total: outcomes.length,
+    matches: outcomes.filter(({ matches }) => matches).length,
+    errors: idsWhere(({ error }) => error !== undefined),
+    falseInterpreted: idsWhere(
+      ({ expectedStatus, status }) =>
+        expectedStatus === 'needs_context' && status === 'interpreted',
+    ),
+    falseNeedsContext: idsWhere(
+      ({ expectedStatus, status }) =>
+        expectedStatus === 'interpreted' && status === 'needs_context',
+    ),
+  }
+}
+
+export type GenderStatus = {
+  pairId: string
+  arm: Arm
+  // El estado, o el código de error de la política.
+  feminine: string | undefined
+  masculine: string | undefined
+  same: boolean | undefined
+}
+
+export function genderStatuses(
+  fixtures: readonly Fixture[],
+  scores: Record<Arm, CaseScores>,
+  arms: Record<string, Arm>,
+  config: PolicyConfig,
+): GenderStatus[] {
+  return genderPairs(fixtures, arms).map(
+    ({ pairId, arm, feminineId, masculineId }) => {
+      const outcomeOf = (id: string | undefined) => {
+        const member = fixtures.find((fixture) => fixture.id === id)
+        return member === undefined
+          ? undefined
+          : policyOutcomes([member], scores[arm], arm, config)[0]
+      }
+      const feminine = outcomeOf(feminineId)
+      const masculine = outcomeOf(masculineId)
+      // Con un error o sin un caso no se puede decir si el estado cambia.
+      const same =
+        feminine?.status === undefined || masculine?.status === undefined
+          ? undefined
+          : feminine.status === masculine.status
+      return {
+        pairId,
+        arm,
+        feminine: feminine?.status ?? feminine?.error,
+        masculine: masculine?.status ?? masculine?.error,
+        same,
+      }
+    },
+  )
 }

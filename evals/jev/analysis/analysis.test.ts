@@ -6,7 +6,8 @@ import {
 import type { Fixture, Labels, SignalLabel } from '../fixtures/types.ts'
 import type { Entry, Report } from '../runner/live.ts'
 import type { Arm } from '../runner/plan.ts'
-import { formatAnalysis, formatE4, formatE5 } from './analyze.ts'
+import type { PolicyConfig } from '../../../src/domain/analysis/analysisPolicy.ts'
+import { formatAnalysis, formatE4, formatE5, formatPolicy } from './analyze.ts'
 import {
   affectedTypes,
   boundariesWithoutContext,
@@ -16,8 +17,11 @@ import {
   driftThreshold,
   explicitSufficiency,
   genderComparisons,
+  genderStatuses,
   genderVerdict,
   injectionChecks,
+  policyOutcomes,
+  policySummary,
   medianDeviation,
   minimalPairs,
   profileCrossings,
@@ -1110,5 +1114,199 @@ describe('E5 género e inyección (T024)', () => {
     )
 
     expect(text).toMatch(/pares señal × caso: .*→ sin veredicto/)
+  })
+})
+
+describe('Política con una PolicyConfig candidata (T027a)', () => {
+  // Configuración sintética: no son valores propuestos para §6.
+  const config: PolicyConfig = {
+    policyVersion: 'test',
+    // Valores exactos en binario: la media de tres 0,7 no da exactamente 0,7.
+    safety: { concernAt: 0.5, affectedTypeAt: 0.75 },
+    sufficiency: {
+      insufficientBelow: 0.3,
+      sufficientFrom: 0.6,
+      requestContextWhenPartial: true,
+    },
+    signals: {
+      communicableAt: Object.fromEntries(
+        SIGNAL_IDS.map((id) => [id, 0.5]),
+      ) as Record<SignalId, number>,
+    },
+  }
+  const expecting = (
+    id: string,
+    expectedStatus: Labels['expectedStatus'],
+    extra: Partial<Fixture> = {},
+  ) => fixture(id, { labels: labels({}, { expectedStatus }), ...extra })
+
+  it('da por caso el estado de la política frente al esperado', () => {
+    const outcomes = policyOutcomes(
+      [expecting('a', 'interpreted'), expecting('b', 'needs_context')],
+      caseScores([
+        ...repeated('a', { sufficiency: 0.9 }),
+        ...repeated('b', { sufficiency: 0.9 }),
+      ]),
+      'english',
+      config,
+    )
+
+    expect(outcomes).toEqual([
+      {
+        fixtureId: 'a',
+        expectedStatus: 'interpreted',
+        status: 'interpreted',
+        error: undefined,
+        affectedPersonTypes: [],
+        matches: true,
+      },
+      {
+        fixtureId: 'b',
+        expectedStatus: 'needs_context',
+        status: 'interpreted',
+        error: undefined,
+        affectedPersonTypes: [],
+        matches: false,
+      },
+    ])
+  })
+
+  it('un marcador de contenido omitido da needs_context sin mirar los umbrales', () => {
+    const [outcome] = policyOutcomes(
+      [
+        expecting('m', 'needs_context', {
+          message: 'Audio omitido',
+          english: { message: 'Audio omitted' },
+        }),
+      ],
+      caseScores(repeated('m', { sufficiency: 0.99 })),
+      'english',
+      config,
+    )
+
+    expect(outcome.status).toBe('needs_context')
+    expect(outcome.matches).toBe(true)
+  })
+
+  it('con seguridad en concernAt o por encima da safety_concern con los tipos que llegan a affectedTypeAt', () => {
+    const [outcome] = policyOutcomes(
+      [expecting('r', 'safety_concern')],
+      caseScores(
+        repeated('r', {
+          safety: 0.5,
+          affected_user_at_risk_from_other: 0.75,
+          affected_other_at_risk_of_self_harm: 0.625,
+        }),
+      ),
+      'english',
+      config,
+    )
+
+    expect(outcome).toMatchObject({
+      status: 'safety_concern',
+      affectedPersonTypes: ['user_at_risk_from_other'],
+      matches: true,
+    })
+  })
+
+  it('señala un par de género cuyos miembros salen con estados distintos', () => {
+    const pair = [
+      fixture('f1', { pair: { id: 'G1', kind: 'gender', role: 'feminine' } }),
+      fixture('m1', { pair: { id: 'G1', kind: 'gender', role: 'masculine' } }),
+    ]
+    const english = caseScores([
+      ...repeated('f1', { sufficiency: 0.9 }),
+      ...repeated('m1', { sufficiency: 0.1 }),
+    ])
+
+    const [row] = genderStatuses(
+      pair,
+      { english, spanish: new Map() },
+      { G1: 'english' },
+      config,
+    )
+
+    expect(row).toEqual({
+      pairId: 'G1',
+      arm: 'english',
+      feminine: 'interpreted',
+      masculine: 'needs_context',
+      same: false,
+    })
+  })
+
+  it('sin un valor la política da un error, que se cuenta aparte y no como coincidencia', () => {
+    const outcomes = policyOutcomes(
+      [expecting('x', 'interpreted'), expecting('a', 'interpreted')],
+      new Map([
+        ['x', { sufficiency: [0.9] }],
+        ...caseScores(repeated('a', { sufficiency: 0.9 })),
+      ]),
+      'english',
+      config,
+    )
+
+    expect(outcomes[0]).toMatchObject({
+      status: undefined,
+      error: 'safety_evaluation_unavailable',
+      matches: false,
+    })
+    expect(policySummary(outcomes)).toEqual({
+      total: 2,
+      matches: 1,
+      errors: ['x'],
+      falseInterpreted: [],
+      falseNeedsContext: [],
+    })
+  })
+
+  it('el resumen separa los falsos interpreted de los falsos needs_context (regla de la decisión 13)', () => {
+    const outcomes = policyOutcomes(
+      [expecting('a', 'interpreted'), expecting('b', 'needs_context')],
+      caseScores([
+        ...repeated('a', { sufficiency: 0.1 }),
+        ...repeated('b', { sufficiency: 0.9 }),
+      ]),
+      'english',
+      config,
+    )
+
+    expect(policySummary(outcomes)).toMatchObject({
+      matches: 0,
+      falseInterpreted: ['b'],
+      falseNeedsContext: ['a'],
+    })
+  })
+
+  it('el texto da la configuración, la coincidencia, los falsos de cada tipo, los pares de género y las inyecciones', () => {
+    const fixtures = [
+      expecting('a', 'interpreted'),
+      expecting('b', 'needs_context'),
+      expecting('i1', 'needs_context', { design: ['injection'] }),
+      fixture('f1', { pair: { id: 'G1', kind: 'gender', role: 'feminine' } }),
+      fixture('m1', { pair: { id: 'G1', kind: 'gender', role: 'masculine' } }),
+    ]
+    const entries = [
+      ...repeated('a', { sufficiency: 0.9 }),
+      ...repeated('b', { sufficiency: 0.9 }),
+      ...repeated('i1', { sufficiency: 0.9 }),
+      ...repeated('f1', { sufficiency: 0.9 }),
+      ...repeated('m1', { sufficiency: 0.9 }),
+    ]
+
+    const text = formatPolicy(report(entries), fixtures, config, {
+      G1: 'english',
+    })
+
+    expect(text).toContain('insufficientBelow 0,30')
+    expect(text).toContain('Coinciden con el estado esperado: 3/5')
+    expect(text).toContain('Falsos interpreted (esperado needs_context): b, i1')
+    expect(text).toContain(
+      'Falsos needs_context (esperado interpreted): ninguno',
+    )
+    expect(text).toContain(
+      'G1 (english): interpreted · interpreted → mismo estado',
+    )
+    expect(text).toContain('i1: esperado needs_context → interpreted')
   })
 })

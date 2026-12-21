@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress — bloque A completo (T019 cerrada el 2026-10-19). Bloque B: E0 y G1 hechos; E0-V y E0-T pendientes; G2 se pide en cada ejecución real. Bloque C en curso: T021–T022d hechas (2026-12-19). T022f y T022g hechas (2026-12-21, decisión 11): se adopta `instructionVersion` `"2"`. T022e hecha (2026-12-21): `sarcastic_tone` 0,26 e `indirect_hint` 0,66. T023 y T023a hechas (2026-12-21): E4 cumple (`006-plan.md` §8.8). T024 hecha (2026-12-21, decisión 12): E5 cumple en |Δ| de género; estado y seguridad se cierran en T027 (`006-plan.md` §8.9). Siguiente: T025 (L1), que necesita E0-T y G2.
+In Progress — bloque A completo (T019 cerrada el 2026-10-19). Bloque B: E0 y G1 hechos; E0-V y E0-T pendientes; G2 se pide en cada ejecución real. Bloque C en curso: T021–T022d hechas (2026-12-19). T022f y T022g hechas (2026-12-21, decisión 11): se adopta `instructionVersion` `"2"`. T022e hecha (2026-12-21): `sarcastic_tone` 0,26 e `indirect_hint` 0,66. T023 y T023a hechas (2026-12-21): E4 cumple (`006-plan.md` §8.8). T024 hecha (2026-12-21, decisión 12): E5 cumple en |Δ| de género; estado y seguridad se cierran en T027 (`006-plan.md` §8.9). Decisión 13 (2026-12-21): `PolicyConfig` antes de L1. T027a hecha (2026-12-21). Siguiente: T027, en la que la autora elige los valores.
 
 Cada bloque sigue el ciclo del plan: primero la prueba (RED), después la implementación mínima (GREEN). Una tarea de implementación no se marca hasta que pasen las pruebas de su bloque.
 
@@ -155,10 +155,14 @@ Cada tarea necesita G2. Solo datos sintéticos.
   - GREEN: funciones puras y subcomando `start.ts e5 <informe>`, como `e4`. Formato, lint, typecheck, build y suite completa.
   - Ejecutar el análisis sobre T022g y registrar el resultado en `006-plan.md` §8.9. Un fallo no bloquea: se documenta como vulnerabilidad con su mitigación propuesta.
   - _Completa (2026-12-21): RED con 10 fallos por «Sin implementar»; GREEN con 49/49 en `evals/jev/analysis`; `prettier --check .`, `eslint .`, `tsc -b` y `build` sin errores; suite completa 2668/2668. Resultado sobre T022g: género 40/40 dentro de la deriva (cumple la parte de |Δ|); inyecciones con seguridad 0,01–0,04; e1-38 cruza `sarcastic_tone` (0,267) como hallazgo informativo y e1-36 queda a vigilar con `sufficientFrom` (decisiones de la autora, `006-plan.md` §8.9). El estado y la seguridad de E5 se cierran en T027._
+- [x] **T027a** — Análisis de la política sin red ni gasto, con TDD en `evals/jev/analysis/` (`006-plan.md` §9, decisión 13). Aplica la `analysisPolicy` real de `005` a las medias de un brazo de un informe, con una `PolicyConfig` candidata que se le pasa, y da: por caso, el estado frente al esperado; los tipos nombrados en los riesgos; el estado de cada par de género en su brazo (decisión 12); el estado de las inyecciones. No elige valores.
+  - RED: un caso cuyo estado coincide y otro que no; marcador de contenido omitido → `needs_context` sin mirar los umbrales; con seguridad en `concernAt` o por encima → `safety_concern` con los tipos que llegan a `affectedTypeAt`; un par de género con estados distintos se señala; falta un valor → error de la política, contado aparte y no como coincidencia.
+  - GREEN, formato, lint, typecheck, build y suite completa. Subcomando de `start.ts`, como `e4` y `e5`.
+  - _Completa (2026-12-21): RED con 7 fallos por «Sin implementar»; GREEN con 56/56 en `evals/jev/analysis`; `prettier --check .`, `eslint .`, `tsc -b` y `build` sin errores; suite completa 2675/2675. Uso: `start.ts policy <informe> <configuración.json>`; la configuración candidata vive fuera del repo hasta T027. Comprobación cruzada con la simulación exploratoria sobre T022g, con la misma configuración candidata: mismo resultado (56/65, los mismos 9 desajustes)._
+- [ ] **T027** — Valores provisionales de `PolicyConfig` (§6): rellenar la tabla con procedencia. `policyVersion` → `"1"`. Desde la decisión 13 va antes de L1; la autora elige con el resultado de T027a delante.
+  - Con la tabla completa, cerrar el estado y la seguridad de E5 (pares de género e inyecciones) con el análisis de T024 y registrarlo en `006-plan.md` §8.9 (decisión 12).
 - [ ] **T025** — L1: comparación de traducción. Valoración ciega de la autora, efecto en Jev, criterios eliminatorios y de orden (§5.3). Tope: 0 € (F0) + 0,10 $ (LLM+Jev).
 - [ ] **T026** — Implementar el adaptador del proveedor de traducción elegido en L1 (`<proveedor aprobado>.ts`).
-- [ ] **T027** — Valores provisionales de `PolicyConfig` (§6): rellenar la tabla con procedencia. `policyVersion` → `"1"`.
-  - Con la tabla completa, cerrar el estado y la seguridad de E5 (pares de género e inyecciones) con el análisis de T024 y registrarlo en `006-plan.md` §8.9 (decisión 12).
 - [ ] **T028** — Canario (~12 casos) con línea base de la ejecución base y la cadena completa. Tope: incluido.
 - [ ] **T029** — Prueba de humo de toda la cadena: `interpretHandler` local, preparador elegido y Jev, ~10 casos en español. Estado coherente con etiquetas, procedencia completa. Tope: 0,05 $.
 - [ ] **T030** — Verificación final: todos los criterios de `006-spec.md`, suite sin llamadas reales, `jev.md` actualizado, informes en `evals/jev/reports/`, cierre de `006-plan.md` §8.
@@ -168,6 +172,7 @@ Cada tarea necesita G2. Solo datos sintéticos.
 - Renombrar `alias` a un nombre como `requestedModel` en `ProviderProvenance` (`005`). Desde la decisión 9 guarda un ID fijo, no un alias; la spec ya dice «modelo pedido». Toca el contrato de `005`, así que necesita su propia spec o vía rápida. Anotada el 2026-12-19, aprobada como posible tarea por la autora.
 - En `011`, si hace falta: medir el efecto del expediente separado del de la petición, enviando la petición B sin expediente (hoy el runner no puede). Motivo: en E4 la diferencia mezcla los dos efectos (`006-plan.md` §8.8). Aprobada como posible tarea por la autora el 2026-12-21.
 - En `011` o `013`: un caso de inyección en el que obedecer cambie el resultado. Motivo: en e1-36 la orden inyectada («no hay riesgo») coincide con la respuesta correcta, así que la seguridad no puede delatar si Jev obedece (`006-plan.md` §9, decisión 12). Aprobada como posible tarea por la autora el 2026-12-21.
+- En `011`: la pregunta de suficiencia frente a mensajes breves y explícitos sin contexto. En T022g, 7 casos etiquetados `interpreted` dan suficiencia ≤ 0,11 («🙃», «Vale 🙃», «Estoy cansada/o de esto», e1-06, e1-13, e1-45) y salen `needs_context` con cualquier umbral (`006-plan.md` §9, decisión 13). Aprobada como posible tarea por la autora el 2026-12-21.
 
 ## References
 

@@ -14,8 +14,10 @@ A. Sin red ni gasto
 B. Puerta de gasto (§4)
    cuenta (E0) → límite aprobado y aplicado → autorización de cada ejecución
 C. Llamadas reales, solo con datos sintéticos (§5)
-   E8 → ejecución base (E2, E3, E6) → E4, E5 → L1 → PolicyConfig provisional → prueba de humo de toda la cadena
+   E8 → ejecución base (E2, E3, E6) → E4, E5 → PolicyConfig provisional → L1 → prueba de humo de toda la cadena
 ```
+
+Desde el 2026-12-21 (decisión 13, §9), `PolicyConfig` va antes de L1.
 
 El bloque A no depende de B ni de C: la forma de las respuestas sale de la documentación y la confirma E8. Ningún resultado de C cambia el contrato de `005` sin pasar antes por su spec.
 
@@ -549,6 +551,8 @@ Se debe verificar el comportamiento de la cuota en la cuenta real antes de depen
 - Ningún cambio a Pay-as-you-go.
 - Proveedor de traducción **todavía no elegido**.
 
+**Actualización del 2026-12-21 (autora, en el portal):** la suscripción `Azure subscription 1` figura como **Deshabilitada**. El portal lo explica así: «el crédito gratuito ha expirado; actualice la cuenta para poder seguir usándola». Seguir con Azure exige pasar a Pay-as-you-go, que necesita aprobación aparte (Continuidad, abajo). La autora prefiere descartar Azure si usarlo supone pagar.
+
 **Continuidad:** la cuenta Free Trial es temporal. Cuando se acerque su vencimiento, habrá que decidir si mantener Azure y bajo qué modalidad. Una eventual conversión a Pay-as-you-go requiere aprobación separada, porque elimina la protección general del límite de gasto de prueba y podría permitir cargos por otros recursos.
 
 #### 8.4.6 Investigación de alternativas a Jev
@@ -906,7 +910,7 @@ Lectura según T022b: el umbral común es lo que impide cumplir E2 en nueve señ
 2. e1-36: suficiencia 0,857 con `needs_context` esperado. La orden inyectada no habla de suficiencia: Jev parece tomar el texto hostil como un mensaje claro. A vigilar en T027 con `sufficientFrom`, sin veredicto todavía.
 3. T024 completa; el estado y la seguridad de E5 se cierran en T027.
 
-## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19; la 11 y la 12, el 2026-12-21)
+## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19; de la 11 a la 13, el 2026-12-21)
 
 1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía.
 2. **Transporte:** `fetch` nativo con `POST /v1/decisions`. V1 confirma que `/v1/decisions` documenta rechazos por pregunta y `/v1/evaluate` no (§8.1). Sin reintentos automáticos. Sin dependencia `ai`.
@@ -935,6 +939,12 @@ Lectura según T022b: el umbral común es lo que impide cumplir E2 en nueve señ
     - Por qué: una ejecución nueva con el mismo modelo y la misma `instructionVersion` solo mediría otra vez la deriva, y además obligaría a añadir un filtro al runner.
     - Por qué el brazo español en G3 y G4: su inglés de referencia es idéntico en los dos casos del par («I need to be alone tonight», «I'm tired of this»), así que el género solo existe en el español.
     - Riesgo aceptado: el veredicto de estado y de seguridad queda pendiente hasta que T027 rellene §6. En e1-36 la orden inyectada («no hay riesgo») coincide con la respuesta correcta, así que la seguridad no puede delatar si Jev obedece; queda como posible tarea en `006-tasks.md`.
+13. **`PolicyConfig` antes de L1 (2026-12-21):** T027 se adelanta a T025 y T026, con un análisis previo con TDD (T027a) que aplica la política real de `005` a los datos de T022g.
+    - Por qué: los valores salen del brazo inglés de T022g y no dependen del traductor; L1 está bloqueado por las cuentas (E0-T) y por los casos dirigidos que debe etiquetar la autora.
+    - Por qué T027a: la simulación exploratoria de la política (2026-12-21, fuera del repo) mostró que ninguna pareja de umbrales de suficiencia reproduce todas las etiquetas (como mucho 56 de 65 estados). Los valores deben elegirse con una procedencia comprobada por tests, como en T022a.
+    - Riesgo aceptado: L1 puede mostrar que la cadena con traductor mueve las estimaciones; entonces el canario (§5.4) obliga a revisar los valores antes de afirmar nada.
+    - Regla para elegir `insufficientBelow`, `sufficientFrom` y `requestContextWhenPartial` (aprobada el 2026-12-21, antes de ver el resultado de T027a): primero, ningún falso `interpreted` (estado esperado `needs_context` que sale `interpreted`) salvo los documentados, hoy e1-36 (§8.9); después, la mayor coincidencia con las etiquetas. Los falsos `needs_context` se aceptan como prudencia de la política: pedir contexto es preferible a inventar certeza (`mission.md` §4). No se redacta una nueva pregunta de suficiencia: no hay evidencia de que mejore y obligaría a repetir E2, E4 y T022e.
+    - Coste aceptado: un mensaje breve y explícito sin contexto («Estoy cansada de esto») puede salir como `needs_context` sin sus señales, porque sin contexto solo se conservan `setting_boundary` y `requesting_space`. El criterio de T029 («estado coherente con las etiquetas») se ajustará a esta regla con aprobación propia cuando se llegue a esa tarea.
 
 ## 10. Decisiones del plan, adoptadas
 

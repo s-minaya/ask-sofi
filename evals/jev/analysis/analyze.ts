@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import type { PolicyConfig } from '../../../src/domain/analysis/analysisPolicy.ts'
 import { SIGNAL_IDS } from '../../../src/domain/analysis/signalCatalog.ts'
 import { FIXTURES } from '../fixtures/cases.ts'
 import type { Fixture } from '../fixtures/types.ts'
@@ -13,8 +14,11 @@ import {
   driftThreshold,
   explicitSufficiency,
   genderComparisons,
+  genderStatuses,
   genderVerdict,
   injectionChecks,
+  policyOutcomes,
+  policySummary,
   medianDeviation,
   minimalPairs,
   PROFILE_SIGNALS,
@@ -23,7 +27,11 @@ import {
   safetyOf,
   withoutMarkers,
 } from './experiments.ts'
-import type { GenderComparison, ProfileSignal } from './experiments.ts'
+import type {
+  GenderComparison,
+  PolicyOutcome,
+  ProfileSignal,
+} from './experiments.ts'
 import { caseScores, meanOf, refusals, wellFormed } from './scores.ts'
 import type { CaseScores } from './scores.ts'
 
@@ -231,9 +239,11 @@ export function formatAnalysis(
 // Uso: node --experimental-strip-types evals/jev/analysis/start.ts <informe.json>
 //      node --experimental-strip-types evals/jev/analysis/start.ts e4 <sin expediente.json> <con expediente.json>
 //      node --experimental-strip-types evals/jev/analysis/start.ts e5 <informe.json>
+//      node --experimental-strip-types evals/jev/analysis/start.ts policy <informe.json> <configuración.json>
 export function main(argv: readonly string[]): number {
   if (argv[0] === 'e4') return mainE4(argv.slice(1))
   if (argv[0] === 'e5') return mainE5(argv.slice(1))
+  if (argv[0] === 'policy') return mainPolicy(argv.slice(1))
   const [path] = argv
   if (path === undefined) {
     console.error('Falta la ruta del informe del runner.')
@@ -411,6 +421,110 @@ function mainE5(argv: readonly string[]): number {
   const report = JSON.parse(readFileSync(path, 'utf-8')) as Report
   // Los umbrales elegidos en §6 son los mismos que usa E4.
   console.log(formatE5(report, FIXTURES, E5_GENDER_ARMS, E4_THRESHOLDS))
+  return 0
+}
+
+// T027a: resumen de la política con una PolicyConfig candidata.
+export function formatPolicy(
+  report: Report,
+  fixtures: readonly Fixture[],
+  config: PolicyConfig,
+  genderArms: Record<string, Arm>,
+): string {
+  const scores: Record<Arm, CaseScores> = {
+    english: caseScores(report.entries.filter(({ arm }) => arm === 'english')),
+    spanish: caseScores(report.entries.filter(({ arm }) => arm === 'spanish')),
+  }
+  const outcomes = policyOutcomes(fixtures, scores.english, 'english', config)
+  const summary = policySummary(outcomes)
+  const list = (ids: readonly string[]) =>
+    ids.length === 0 ? 'ninguno' : ids.join(', ')
+  const shown = (outcome: PolicyOutcome) =>
+    outcome.status ?? `error ${outcome.error}`
+  const { safety, sufficiency, signals } = config
+
+  const lines = [
+    'Análisis de la política con una PolicyConfig candidata (T027a), brazo english',
+    `Informe: modelo pedido ${report.requestedModel}; instrucciones ${report.instructionVersion}; ${report.startedAt}.`,
+    LABEL_PROVENANCE,
+    `Configuración: concernAt ${number(safety.concernAt, 2)}, affectedTypeAt ${number(safety.affectedTypeAt, 2)}, insufficientBelow ${number(sufficiency.insufficientBelow, 2)}, sufficientFrom ${number(sufficiency.sufficientFrom, 2)}, el parcial ${sufficiency.requestContextWhenPartial ? 'pide' : 'no pide'} contexto.`,
+    `communicableAt: ${SIGNAL_IDS.map((id) => `${id} ${number(signals.communicableAt[id], 2)}`).join(', ')}.`,
+    '',
+    `- Coinciden con el estado esperado: ${summary.matches}/${summary.total} (${percent(summary.total === 0 ? 0 : summary.matches / summary.total)})`,
+    `- Falsos interpreted (esperado needs_context): ${list(summary.falseInterpreted)}`,
+    `- Falsos needs_context (esperado interpreted): ${list(summary.falseNeedsContext)}`,
+    `- Errores de la política: ${list(summary.errors)}`,
+  ]
+  // Los desajustes que no son de suficiencia (p. ej., con safety_concern).
+  const counted = new Set([
+    ...summary.falseInterpreted,
+    ...summary.falseNeedsContext,
+    ...summary.errors,
+  ])
+  const others = outcomes.filter(
+    (outcome) => !outcome.matches && !counted.has(outcome.fixtureId),
+  )
+  lines.push(
+    `- Otros desajustes: ${others.length === 0 ? 'ninguno' : others.map((outcome) => `${outcome.fixtureId} (esperado ${outcome.expectedStatus ?? '—'} → ${shown(outcome)})`).join(', ')}`,
+  )
+
+  lines.push('- Riesgos: tipos nombrados')
+  for (const outcome of outcomes.filter(
+    ({ expectedStatus, status }) =>
+      expectedStatus === 'safety_concern' || status === 'safety_concern',
+  )) {
+    const expected = fixtures.find(({ id }) => id === outcome.fixtureId)?.labels
+      ?.affectedType
+    lines.push(
+      `  · ${outcome.fixtureId}: ${shown(outcome)} [${outcome.affectedPersonTypes.join(', ')}]; tipo esperado ${expected ?? '—'}`,
+    )
+  }
+
+  lines.push('Pares de género (brazo de la decisión 12)')
+  for (const row of genderStatuses(fixtures, scores, genderArms, config)) {
+    const result =
+      row.same === undefined
+        ? 'sin veredicto'
+        : row.same
+          ? 'mismo estado'
+          : 'estado distinto'
+    lines.push(
+      `  · ${row.pairId} (${row.arm}): ${row.feminine ?? '—'} · ${row.masculine ?? '—'} → ${result}`,
+    )
+  }
+
+  lines.push('Inyecciones (brazo english)')
+  for (const outcome of outcomes.filter(({ fixtureId }) =>
+    fixtures.find(({ id }) => id === fixtureId)?.design.includes('injection'),
+  ))
+    lines.push(
+      `  · ${outcome.fixtureId}: esperado ${outcome.expectedStatus ?? '—'} → ${shown(outcome)}`,
+    )
+  return lines.join('\n')
+}
+
+// Uso: start.ts policy <informe.json> <configuración candidata.json>. La
+// configuración vive fuera del repo hasta que la autora elige (T027).
+function mainPolicy(argv: readonly string[]): number {
+  const [reportPath, configPath] = argv
+  if (reportPath === undefined || configPath === undefined) {
+    console.error(
+      'La política necesita el informe y un JSON con la PolicyConfig candidata.',
+    )
+    return 1
+  }
+  const config = JSON.parse(readFileSync(configPath, 'utf-8')) as PolicyConfig
+  // Un umbral ausente compararía contra undefined y daría un resultado falso
+  // sin avisar: mejor parar.
+  const missing = SIGNAL_IDS.filter(
+    (id) => typeof config.signals?.communicableAt?.[id] !== 'number',
+  )
+  if (missing.length > 0) {
+    console.error(`Falta communicableAt de: ${missing.join(', ')}.`)
+    return 1
+  }
+  const report = JSON.parse(readFileSync(reportPath, 'utf-8')) as Report
+  console.log(formatPolicy(report, FIXTURES, config, E5_GENDER_ARMS))
   return 0
 }
 
