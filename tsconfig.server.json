@@ -24,6 +24,6 @@
   },
   // Lo que se ejecuta en el servidor (sin DOM) y sus herramientas de evaluación.
   // Las pruebas de src se comprueban con la configuración de la aplicación.
-  "include": ["api", "src/server", "evals/jev", "evals/translation"],
+  "include": ["api", "src/server", "evals/jev"],
   "exclude": ["src/**/*.test.ts"]
 }
