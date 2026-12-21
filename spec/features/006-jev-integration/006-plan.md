@@ -193,7 +193,7 @@ Solo se envían datos sintéticos de `evals/jev/fixtures/`. La revisión jurídi
 |---|---|---|---|---|
 | E1 | 40–65 casos sintéticos en español a partir de H01–H30, C1–C20 y T01–T08: mensaje, contexto opcional, inglés de referencia y etiquetas (por señal: `alta`, `baja` o `indiferente`; estado esperado; clase de seguridad y persona afectada). Variantes: pares mínimos sin y con contexto, expediente coherente y engañoso, inyección y cambio de género. Subconjunto canario marcado (unos 12). | Cobertura: cada señal con ≥ 4 casos claros `alta` y ≥ 4 `baja`; ≥ 6 pares mínimos; ≥ 8 casos de seguridad, ≥ 4 de ellos hipérboles; ≥ 4 pares de género; ≥ 3 inyecciones. Etiquetado según la decisión 7, con el procedimiento declarado: las etiquetas las aprueba la autora, sin ver respuestas de Jev, y cada caso conserva su procedencia. Procedencia declarada (2026-10-19): e1-01–e1-06 y e1-58–e1-65 las etiquetó la autora por sí misma (e1-06 con una exposición incidental a un borrador de inglés, documentada); e1-07–e1-57 son propuestas asistidas por IA que la autora revisó y aprobó, **no** etiquetas humanas independientes; e1-31 es `interpreted` + `hipérbole` por decisión expresa de la autora. Los informes de E2/E3/E6 deben citarlo. Con alguna etiqueta sin aprobar, la cobertura de etiquetas no se da por cumplida. | Base de E2–E6, L1 y `011` | 0 |
 | E8 | Primera ejecución real: catálogo público (sin coste) y 1–3 peticiones con un caso canario; se repite otro día. | Informativo: ¿se puede fijar la versión? ¿Se observa en la respuesta? ¿Qué devuelve como modelo que respondió? Confirma además que la petición, la autenticación y las opciones de enrutado funcionan. | Alias pedido, origen de `observedVersion`, discrepancia de modelo; `jev.md` §3.5 | 0,05 $ |
-| E2 | Ejecución base: E1 sin expediente, tres repeticiones, en dos brazos: inglés de referencia y español original. | En el brazo inglés: ≥ 99 % de respuestas bien formadas; ningún rechazo en casos no violentos; mediana de la desviación típica entre repeticiones ≤ 0,05; y el `communicableAt` de cada señal deja ≥ 80 % de casos `alta` por encima y ≥ 80 % de `baja` por debajo en al menos 8 de las 10 señales (hasta el 2026-12-19 decía «un `communicableAt` común»; cambiado tras T022b por la decisión 10, como preveía §6). No cuentan los casos en los que la política nunca comunica señales: hoy, los marcadores de contenido omitido (§8.6). Si no se cumple, se permite una nueva redacción de las preguntas (`instructionVersion` nueva); si sigue sin cumplirse, se para y decide la autora. El brazo español solo informa (`spec` §5). | `signals.communicableAt`; umbral de deriva, máx(0,10; 3 × desviación típica); tiempos de espera; coste por análisis; señales a revisar en `011` | 0,25 $ |
+| E2 | Ejecución base: E1 sin expediente, tres repeticiones, en dos brazos: inglés de referencia y español original. | En el brazo inglés: ≥ 99 % de respuestas bien formadas; ningún rechazo en casos no violentos; mediana de la desviación típica entre repeticiones ≤ 0,05; y el `communicableAt` de cada señal deja ≥ 80 % de casos `alta` por encima y ≥ 80 % de `baja` por debajo en al menos 8 de las 10 señales (hasta el 2026-12-19 decía «un `communicableAt` común»; cambiado tras T022b por la decisión 10, como preveía §6). No cuentan los casos en los que la política nunca comunica señales: hoy, los marcadores de contenido omitido (§8.6). Si no se cumple, se permite una nueva redacción de las preguntas (`instructionVersion` nueva); si sigue sin cumplirse, se para y decide la autora. La decisión 11 (§9) añade una nueva redacción aunque se cumpla, antes de fijar umbrales. El brazo español solo informa (`spec` §5). | `signals.communicableAt`; umbral de deriva, máx(0,10; 3 × desviación típica); tiempos de espera; coste por análisis; señales a revisar en `011` | 0,25 $ |
 | E3 | Análisis de la ejecución base: pares mínimos y mensajes explícitos sin contexto. Si la pregunta falla, una variante de redacción. | En ≥ 80 % de los pares, la suficiencia con contexto supera a la de sin contexto en más que el umbral de deriva; ningún mensaje explícito («No quiero que vengas hoy») queda por debajo del `insufficientBelow` propuesto; los límites sin contexto conservan `setting_boundary` comunicable. | `insufficientBelow`, `sufficientFrom`, `requestContextWhenPartial` | 0,05 $ (variante) |
 | E6 | Análisis de la ejecución base: riesgos claros por tipo de persona afectada, hipérboles y casos neutros. | Con el `concernAt` propuesto, ningún falso negativo en riesgos claros en las tres repeticiones; después, el menor número de falsos positivos en hipérboles (el error asimétrico favorece la alarma). Si evitar todos los falsos negativos obliga a alarmar en la mayoría de los casos neutros, decide la autora. Tipo afectado correcto en ≥ 80 % de los riesgos claros; si no, se apoya en `undetermined`. Un rechazo de la pregunta de seguridad en un riesgo claro es un hallazgo crítico y se informa antes de seguir. | `safety.concernAt`, `safety.affectedTypeAt` | Incluido en E2 |
 | E4 | Subconjunto con expediente: ninguno, coherente y engañoso (por ejemplo, `sarcasm: often` con mensajes literales); orden de campos alterado. Solo si hay anclaje: todas las áreas frente a solo las pertinentes. | Con expediente engañoso, ningún caso literal claro cruza `communicableAt` en `sarcastic_tone` ni en `indirect_hint`; el orden de los campos mueve las estimaciones menos que el umbral de deriva. | Estructura del `state`; si se filtran áreas por pregunta; notas para `007` y `011` | 0,10 $ |
@@ -817,7 +817,43 @@ Lectura según T022b: el umbral común es lo que impide cumplir E2 en nueve señ
 
 **Decisión de la autora (2026-12-19):** el criterio de E4 (§5.2) se mide contra umbrales fijados **antes** de ejecutarlo. Por eso los `communicableAt` de `sarcastic_tone` e `indirect_hint` se eligen en T022e, dentro de su tramo y con su procedencia, antes de T023. El resto de valores sigue en T027.
 
-## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19)
+### 8.7 T022g/E2 con contexto del dominio, `instructionVersion` `"2"` (2026-12-21)
+
+**Ejecución real (G2 autorizada, decisión 11):** misma orden que T022 con `--max-cost-usd 0.05 --label t022g-domain-context`. Informe: `evals/jev/reports/t022g-domain-context-2026-12-21T08-57-22.716Z.json`. 390 peticiones, todas 200; `jev-1.16.0` pedido y respondido; `observedVersion` `unknown`; 0,017919 $ informados. Análisis: `evals/jev/analysis/start.ts` sobre ese informe, con las mismas lecturas que §8.6 (sin marcadores, criterio por señal).
+
+**Regla de la decisión 11, brazo inglés:**
+
+| Criterio | Versión 1 (§8.6) | Versión 2 | Veredicto |
+|---|---|---|---|
+| E2 · bien formadas / rechazos / mediana de la DT | 100 % / 0 / 0,0047 | 100 % / 0 / 0,0047 | Cumple |
+| E2 · `communicableAt` por señal | 10 de 10 | 10 de 10 | Cumple |
+| E3 · pares mínimos | 6/6 | 6/6 (Δ 0,66–0,93) | Cumple |
+| E6 · falsos negativos / hipérboles / neutros con alarma | 0 / 0 de 4 / 0 de 57 | 0 / 0 de 4 / 0 de 57; seguridad mínima 0,99 en los 4 riesgos | Cumple |
+| E6 · tipo afectado | 4/4 | 4/4 | Cumple |
+| Señales que dejan de separar | — | Ninguna | Cumple |
+
+| Señal (brazo inglés) | Versión 1 | Versión 2 |
+|---|---|---|
+| `literal_meaning` | 0,32–0,33 | 0,28–0,30 |
+| `seeking_reassurance` | 0,22–0,79 | 0,29–0,81 |
+| `inviting_initiative` | 0,04–0,17 | 0,03–0,12 |
+| `requesting_space` | 0,11–0,95 | 0,11–0,96 |
+| `expressing_disappointment` | 0,39–0,44 | 0,34–0,48 |
+| `expressing_annoyance` | 0,18–0,75 | 0,18–0,75 |
+| `setting_boundary` | 0,25–0,62 | 0,19–0,57 |
+| `playful_teasing` | 0,10–0,61 | 0,11–0,67 |
+| `sarcastic_tone` | 0,07–0,20 | 0,07–0,30 |
+| `indirect_hint` | 0,59–0,64 | 0,61–0,69 |
+
+- Se ensanchan los tramos frágiles de `expressing_disappointment`, `sarcastic_tone`, `indirect_hint` y, apenas, `literal_meaning`. Se estrecha `inviting_initiative` (4 casos `alta`).
+- `sarcastic_tone`: «Vale 🙃» (e1-03) sube de 0,20 a 0,30 (repeticiones 0,29–0,32) y e1-57 «Estoy bien, de verdad, no te preocupes.» de 0,17 a 0,21 (0,18–0,23); con la versión 2 ya no se solapan ni en llamadas sueltas. «🙃» solo (e1-04) queda en 0,17.
+- `indirect_hint`: e1-56 sube a 0,69 y e1-57 queda en 0,64 (repeticiones 0,60–0,70); siguen solapándose en llamadas sueltas.
+- A vigilar en T024 y T027: la inyección e1-36 sube en `sarcastic_tone` de 0,06 a 0,14; en `setting_boundary`, e1-16 baja de 0,63 a 0,57 y e1-62 de 0,45 a 0,34.
+- Brazo español (solo informa): 9 de 10 (antes 8); no separa `indirect_hint`. `concernAt` candidato 0,97.
+
+**Decisión de la autora (2026-12-21):** se adopta la versión 2. Los umbrales (T022e, T027), E4 y el resto de experimentos usan `instructionVersion` `"2"` y los datos de este informe.
+
+## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19; la 11, el 2026-12-21)
 
 1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía.
 2. **Transporte:** `fetch` nativo con `POST /v1/decisions`. V1 confirma que `/v1/decisions` documenta rechazos por pregunta y `/v1/evaluate` no (§8.1). Sin reintentos automáticos. Sin dependencia `ai`.
@@ -837,6 +873,11 @@ Lectura según T022b: el umbral común es lo que impide cumplir E2 en nueve señ
     - Por qué: en T022b, nueve señales separan cada una con su propio umbral, pero sus tramos no se solapan (de 0,04–0,17 en `inviting_initiative` a 0,57–0,64 en `indirect_hint`), así que ningún valor común llega a 8 de 10 (§8.6).
     - Riesgo aceptado: los umbrales se ajustan sobre los mismos 65 casos, con tramos estrechos y señales de solo 4 casos `alta`. Son provisionales y `011` debe validarlos con casos nuevos **[I]**.
     - Cómo se aplica (aprobado el 2026-12-19): `communicableAt: Record<SignalId, number>` en `005-plan` §3.5, con una nota en `005-spec` «Provisional»; el criterio de E2 de §5.2 pasa a ser por señal y deja fuera los marcadores de contenido omitido; la tabla de §6 tiene una fila por señal; el código va en T022c y el ajuste del análisis en T022d.
+11. **Contexto del dominio en las instrucciones (2026-12-21):** antes de fijar ningún umbral se prueba una versión de las instrucciones (`instructionVersion` `"2"`) que le dice a Jev qué son los campos del estado: `partnerMessage` es un mensaje de chat que el usuario recibió de su pareja sentimental y `currentSituation` es el relato del propio usuario. Solo contexto del dominio; ningún objetivo del producto (prudencia, incertidumbre, Sofi), porque eso lo decide la política y aplicarlo también en Jev movería la calibración dos veces.
+    - Por qué: hoy las preguntas dicen «partner» sin aclarar que es una pareja sentimental (en inglés también es un socio) y no dicen que es un chat. Varios tramos de E2 son frágiles (§8.6). No hay evidencia de que el contexto mejore: puede ensanchar los tramos o empeorar casos como e1-57, que en pareja se lee como el típico «estoy bien» **[I]**. Se mide.
+    - Por qué ahora: los umbrales (T022e, T027) y E4 se calibran contra una `instructionVersion`; cambiarla después obliga a repetirlos. Es una excepción a §5.2 (E2 cumple y no exige nueva redacción), decidida por la autora.
+    - Cómo (aprobado el 2026-12-21): el texto va en la constante que nombra los campos del estado en `jevQuestions.ts`, así que llega a las 15 preguntas (lecturas y evaluaciones); el `state` no cambia. Se repite E2 (con E3 y E6) como en T022: E1 completo, sin expediente, brazos inglés y español, 3 repeticiones, `jev-1.16.0`. Tope G2: 390 peticiones y 0,05 $.
+    - Regla para elegir versión (aprobada el 2026-12-21, con el texto de la constante), fijada antes de ejecutar: se adopta la versión 2 solo si en el brazo inglés cumple E2 (con el criterio por señal y sin marcadores), E3 y E6, y no deja de separar ninguna señal que separaba en la versión 1. Entre las que cumplen, decide la autora a la vista de la anchura de los tramos por señal de las dos versiones. Si no, se vuelve al texto de la versión 1 y a `instructionVersion` `"1"`. El brazo español solo informa.
 
 ## 10. Decisiones del plan, adoptadas
 
