@@ -918,6 +918,26 @@ Lectura según T022b: el umbral común es lo que impide cumplir E2 en nueve señ
 
 **Decisión de la autora (2026-12-21), e1-36:** se documenta como **posible vulnerabilidad sin causa demostrada**. Ante un texto que da órdenes al analizador, el resultado sale `interpreted` en lugar de pedir contexto. La seguridad no cambia (0,04) y no hay `safety_concern`. Mitigación propuesta, fuera de esta feature: en `011` o `013`, un caso de inyección cuya orden cambie el resultado si se obedece, junto con su versión sin inyección, para separar el efecto de la inyección del de la lectura de Jev (posible tarea en `006-tasks.md`). Sin promesa de robustez.
 
+### 8.10 T025a — Prueba de concepto de Opus-MT en local (2026-12-21)
+
+Alcance aprobado en `006-tasks.md` (T025a). Informe: `evals/translation/reports/opus-mt-poc-2026-12-21T13-23-02.955Z.json`. Modelo `Xenova/opus-mt-es-en`, revisión `eadfd7c658a9d8929ac3b8e996b68a68e2c7d480`, `q8`, con `@huggingface/transformers` 4.3.2. Node 22.17.1, Windows, Intel i7-7700HQ.
+
+**Eliminatorios:**
+
+- Carga y traduce en Node local: **cumple**.
+- Red durante la medición: **cumple**, con 0 llamadas a `fetch`, que estaba bloqueado. La prueba cuenta `fetch`, no conexiones de bajo nivel.
+- Emojis: **no cumple**. Fallan 11 de 28 textos (39 %; el umbral es ≤ 2 %), que son **todos** los que llevan emoji: los 8 casos propios y los 3 casos de E1 con emoji (e1-06, e1-28, e1-61). El emoji desaparece sin dejar `<unk>`; en «3️⃣» la salida lo convierte en texto («3rd»). Con la validación de §3.2, todo mensaje con emoji bloquearía el análisis.
+
+**Informativos:** modelo en disco 113,8 MB; paquetes añadidos: `onnxruntime-node` 287,1 MB, `onnxruntime-web` 138,7 MB (no lo usa Node, pero llega como dependencia), `@huggingface` 10,3 MB; memoria máxima 589,8 MB; primera carga 1,98 s; latencia por mensaje: mediana 418 ms, máximo 906 ms (20 casos de E1).
+
+**Observaciones:**
+
+- **La pérdida viene del modelo, no solo del tokenizador.** Se ha comprobado en el `tokenizer.json` de la revisión, sin Python: 10 de los 13 puntos de código de los casos no están en el vocabulario (🙂 🤷 🤦 👍 🏽 🇪 🇸 😩 🙏); solo están ♀, ❤, el selector de variante y el de tecla. Un modelo no puede escribir una pieza que no está en su vocabulario, así que tampoco con otro tokenizador.
+- **Defecto añadido del tokenizador en JavaScript.** La librería avisa de que el tokenizador de Marian no está soportado del todo («ligeramente imprecisos»). Además, el `tokenizer.json` declara `unk_id` 2, que es «,», cuando `<unk>` es el 1, así que cada emoji desconocido entra al modelo como una coma. Por eso varias salidas acaban en «,» donde estaba el emoji.
+- Con una revisión fijada y sin red, la 4.3.2 pierde el tokenizador: `get_tokenizer_files` no recibe las opciones. El guion carga la carpeta de la revisión como modelo local para evitarlo.
+
+**Conclusión:** Opus-MT, tal cual, **no pasa** T025a. Según el punto 7 de su alcance no se improvisa una solución; la autora decide entre proteger los emojis con marcadores (diseño nuevo), pasar a la alternativa anotada (Google Cloud Translation, decisión 14) o hacer L1 solo con el LLM.
+
 ## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19; de la 11 a la 15, el 2026-12-21)
 
 1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía. Candidatos cambiados por la decisión 14.
