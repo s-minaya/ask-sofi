@@ -385,26 +385,24 @@ Feature prevista:
 spec/features/006-jev-integration/
 ```
 
-### Preparación lingüística de la entrada
+### Idioma de la entrada
 
-Antes de enviar mensajes a Jev, el sistema preparará en inglés el texto introducido por el usuario, incluyendo el contexto actual cuando exista.
+El mensaje y el contexto llegan a Jev en su idioma original, sin traducir ni modificar; los emojis llegan intactos. No se asignará automáticamente un significado emocional a cada símbolo.
 
-El proceso deberá conservar el mensaje original y preservar los elementos relevantes para su interpretación, especialmente emojis, puntuación, negaciones y expresiones ambiguas, sin añadir intenciones ni emociones que el usuario no haya expresado.
+Hasta el 2026-12-21 estaba previsto preparar la entrada en inglés. Se descartó (`006-spec.md`, decisión 2): Azure AI Translator, por coste; Opus-MT, porque pierde los emojis (`006-plan.md` §8.10); y el LLM, por el coste y la complejidad de una mejora que el proyecto puede dejar abierta a contribuciones.
 
-Los emojis se conservarán como símbolos originales, incluidos los mensajes compuestos únicamente por emojis. No se asignará automáticamente un significado emocional a cada símbolo.
+Limitación conocida: Jev rinde algo peor en español que en inglés. Las cifras medidas están en `006-spec.md` §2 y deben explicarse en la documentación pública del proyecto.
 
-La traducción será independiente del dominio de análisis y del proveedor de decisiones. La elección e integración del servicio de traducción —el propio LLM redactor de explicaciones (fase 007) u Opus-MT, un modelo abierto autoalojado, como candidatos; Azure AI Translator se descartó el 2026-12-21— se concretará en la especificación y el plan de esta feature.
-
-Se contemplarán los errores de traducción, la minimización de datos, la privacidad y las verificaciones necesarias para detectar alteraciones relevantes del mensaje. Si no puede prepararse correctamente, no se enviará una traducción defectuosa a Jev ni se inventará un resultado.
+La traducción al inglés queda como mejora futura abierta a contribuciones (fase 016). Si se retoma, será independiente del dominio y del proveedor de decisiones, conservará el original, los emojis como grafemas completos, la puntuación, las negaciones y las expresiones ambiguas, sin añadir intenciones ni emociones, y bloqueará en vez de enviar una traducción defectuosa. Punto de partida: `006-plan.md` §3.2, §5.3 y §8.10.
 
 La integración deberá analizar información mediante varias decisiones estructuradas en lugar de depender de una única pregunta genérica.
 
 Ejemplo conceptual:
 
 ```text
-message (prepared in English)
+message (original language)
 +
-current context (prepared in English)
+current context (original language)
 +
 partner profile (opt-in, minimised, concrete answers only)
         ↓
@@ -649,7 +647,7 @@ Las métricas se evaluarán por señal cuando sea aplicable. Pueden incluir:
 - calibration per signal;
 - abstention behavior;
 - safety detection quality;
-- translation fidelity (the prepared English preserves relevant elements);
+- translation fidelity (the prepared English preserves relevant elements), only if input translation is added (phase 006, «Idioma de la entrada»);
 - LLM discourse fidelity (el discurso no introduce afirmaciones que los resultados del dominio no sustentan).
 
 El acuerdo humano (inter-rater agreement) es deseable pero no bloqueante: no existe un gold standard de interpretación de mensajes de pareja.
@@ -848,6 +846,10 @@ security
 ```
 
 La documentación debe facilitar que alguien contribuya sin tener que leer todo el proyecto.
+
+Mejoras abiertas a contribuciones ya identificadas:
+
+- **Traducción de la entrada al inglés** (fase 006, «Idioma de la entrada»). Hoy Jev recibe el español original, con una pérdida de precisión medida. Punto de partida: `006-plan.md` §3.2, §5.3 y §8.10, y `006-tasks.md`, «Posibles tareas futuras».
 
 ---
 

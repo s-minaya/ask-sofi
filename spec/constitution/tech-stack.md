@@ -937,7 +937,7 @@ Pendiente de Feature 007:
 - política de privacidad y minimización de datos;
 - validación de fidelidad: criterios para detectar que el discurso refleja los resultados sin añadir afirmaciones propias.
 
-La elección e integración del servicio de traducción de entrada pertenece a Feature 006 (`roadmap.md` §9). Si el mismo servicio hiciera ambas funciones, se coordinaría entre ambas features.
+Desde el 2026-12-21 no hay traducción de entrada: Jev recibe el idioma original (`006-spec.md`, decisión 2; `roadmap.md` §9). Si una contribución futura la añade y usa el mismo servicio que el redactor, se coordinará entre ambas funciones.
 
 ---
 
@@ -1273,7 +1273,7 @@ MCP ─────────┘
 
 No existirán dos implementaciones del núcleo de análisis.
 
-Nota: «traductor» tiene dos sentidos en Ask Sofi. El **traductor de idiomas** (ES→EN) prepara la entrada para Jev y se integra en 006. El «**traductor sentimental**» es el concepto del producto (traducir lo que tu pareja quiere decir) y lo resuelve el dominio completo, no un componente aislado. Ambos usos son legítimos; el contexto los distingue.
+Nota: «traductor» tiene dos sentidos en Ask Sofi. El **traductor de idiomas** (ES→EN) prepararía la entrada para Jev; desde el 2026-12-21 no existe y queda como mejora abierta a contribuciones (`roadmap.md` §9). El «**traductor sentimental**» es el concepto del producto (traducir lo que tu pareja quiere decir) y lo resuelve el dominio completo, no un componente aislado. Ambos usos son legítimos; el contexto los distingue.
 
 ---
 
@@ -2543,7 +2543,7 @@ La futura autenticación del MCP remoto, si llega a existir, constituye un probl
 
 Ask Sofi será gratuita para sus usuarios y su coste operativo será el mínimo necesario.
 
-El despliegue y las herramientas utilizarán niveles gratuitos. El gasto operativo aceptado comprende el proveedor de decisiones, la traducción de entrada y el LLM redactor, sujetos a las condiciones de `mission.md` §12.
+El despliegue y las herramientas utilizarán niveles gratuitos. El gasto operativo aceptado comprende el proveedor de decisiones y el LLM redactor (la traducción de entrada se descartó el 2026-12-21, `roadmap.md` §9), sujetos a las condiciones de `mission.md` §12.
 
 Esto afecta directamente a las decisiones técnicas.
 

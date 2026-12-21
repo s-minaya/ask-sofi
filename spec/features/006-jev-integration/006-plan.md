@@ -1040,7 +1040,7 @@ No compara qué señales se comunican; solo estados y riesgos.
 | Sincronización previa al bloque A | `jev.md` §3.1, §8.4, §8.7, §10 (puntos 4, 6, 10), §10.1, §11 (E8) y §13; `006-spec.md` §3, §4, criterios y «Provisional y pendiente»; `005-plan.md` §3.6 (`readingsNeeded`) | Hecho (2026-10-16) |
 | E8 | `jev.md` §1, §3.5, §4 | Hecho: día 1 (2026-12-18) y día 2 (2026-12-19), §8.5 |
 | Spec, decisión 2 (sin traducción) | `006-spec.md` | Hecho (2026-12-21) |
-| 16 | `roadmap.md` §9 y fase 016 (traducción como mejora abierta a contribuciones); `tech-stack.md` (traductor de entrada y gasto aceptado) | Pendiente, después de aprobar este plan |
+| 16 | `roadmap.md` §9 y fase 016 (traducción como mejora abierta a contribuciones); `tech-stack.md` (traductor de entrada y gasto aceptado) | Hecho (2026-12-21) |
 
 ## References
 
