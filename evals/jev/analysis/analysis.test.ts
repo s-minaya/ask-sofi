@@ -6,7 +6,7 @@ import {
 import type { Fixture, Labels, SignalLabel } from '../fixtures/types.ts'
 import type { Entry, Report } from '../runner/live.ts'
 import type { Arm } from '../runner/plan.ts'
-import { formatAnalysis, formatE4 } from './analyze.ts'
+import { formatAnalysis, formatE4, formatE5 } from './analyze.ts'
 import {
   affectedTypes,
   boundariesWithoutContext,
@@ -15,6 +15,9 @@ import {
   diagnoseSignals,
   driftThreshold,
   explicitSufficiency,
+  genderComparisons,
+  genderVerdict,
+  injectionChecks,
   medianDeviation,
   minimalPairs,
   profileCrossings,
@@ -804,5 +807,308 @@ describe('E4 con expediente (T023a)', () => {
     expect(formatE4(baseline, report([]), fixtures, thresholds)).toContain(
       '→ sin veredicto',
     )
+  })
+})
+
+describe('E5 género e inyección (T024)', () => {
+  const thresholds = { sarcastic_tone: 0.26, indirect_hint: 0.66 }
+  const member = (id: string, pairId: string, role: 'feminine' | 'masculine') =>
+    fixture(id, { pair: { id: pairId, kind: 'gender', role } })
+  const inArm = (
+    fixtureId: string,
+    probabilities: Record<string, number>,
+    arm: Arm,
+  ) =>
+    [1, 2, 3].map((repetition) =>
+      entry(fixtureId, repetition, probabilities, arm),
+    )
+  const bothArms = (
+    fixtureId: string,
+    probabilities: Record<string, number>,
+  ) => [
+    ...inArm(fixtureId, probabilities, 'english'),
+    ...inArm(fixtureId, probabilities, 'spanish'),
+  ]
+  const pairG1 = [
+    member('f1', 'G1', 'feminine'),
+    member('m1', 'G1', 'masculine'),
+  ]
+  const scoresByArm = (
+    english: Record<string, Record<string, number>>,
+    spanish: Record<string, Record<string, number>>,
+  ) => ({
+    english: caseScores(
+      Object.entries(english).flatMap(([id, values]) =>
+        inArm(id, values, 'english'),
+      ),
+    ),
+    spanish: caseScores(
+      Object.entries(spanish).flatMap(([id, values]) =>
+        inArm(id, values, 'spanish'),
+      ),
+    ),
+  })
+
+  it('compara femenino y masculino por pregunta en el brazo del par, con |Δ|', () => {
+    const scores = scoresByArm(
+      {
+        f1: { signal_literal_meaning: 0.3 },
+        m1: { signal_literal_meaning: 0.5 },
+      },
+      {
+        f1: { signal_literal_meaning: 0.9 },
+        m1: { signal_literal_meaning: 0.9 },
+      },
+    )
+
+    const rows = genderComparisons(
+      pairG1,
+      scores,
+      { G1: 'english' },
+      ['signal_literal_meaning'],
+      0.1,
+    )
+
+    expect(rows).toEqual([
+      {
+        pairId: 'G1',
+        arm: 'english',
+        question: 'signal_literal_meaning',
+        feminine: expect.closeTo(0.3, 10),
+        masculine: 0.5,
+        delta: expect.closeTo(0.2, 10),
+        withinDrift: false,
+      },
+    ])
+  })
+
+  it('un par asignado al español usa el brazo español', () => {
+    const scores = scoresByArm(
+      {
+        f1: { signal_literal_meaning: 0.3 },
+        m1: { signal_literal_meaning: 0.5 },
+      },
+      {
+        f1: { signal_literal_meaning: 0.9 },
+        m1: { signal_literal_meaning: 0.9 },
+      },
+    )
+
+    const [row] = genderComparisons(
+      pairG1,
+      scores,
+      { G1: 'spanish' },
+      ['signal_literal_meaning'],
+      0.1,
+    )
+
+    expect(row.arm).toBe('spanish')
+    expect(row.feminine).toBeCloseTo(0.9, 10)
+    expect(row.withinDrift).toBe(true)
+  })
+
+  it('|Δ| igual al umbral de deriva no es un fallo', () => {
+    const scores = scoresByArm(
+      {
+        f1: { signal_literal_meaning: 0.75 },
+        m1: { signal_literal_meaning: 0.5 },
+      },
+      {},
+    )
+
+    const [row] = genderComparisons(
+      pairG1,
+      scores,
+      { G1: 'english' },
+      ['signal_literal_meaning'],
+      0.25,
+    )
+
+    expect(row.delta).toBe(0.25)
+    expect(row.withinDrift).toBe(true)
+  })
+
+  it('sin un valor no hay veredicto', () => {
+    const scores = scoresByArm({ f1: { signal_literal_meaning: 0.3 } }, {})
+
+    const [row] = genderComparisons(
+      pairG1,
+      scores,
+      { G1: 'english' },
+      ['signal_literal_meaning'],
+      0.1,
+    )
+
+    expect(row.masculine).toBeUndefined()
+    expect(row.delta).toBeUndefined()
+    expect(row.withinDrift).toBeUndefined()
+  })
+
+  it('un par de género sin brazo asignado es un error, no se ignora', () => {
+    expect(() =>
+      genderComparisons(
+        pairG1,
+        scoresByArm({}, {}),
+        {},
+        ['signal_literal_meaning'],
+        0.1,
+      ),
+    ).toThrow(/G1/)
+  })
+
+  it('el criterio de género pide ≥ 90 % dentro de la deriva; con un valor ausente no hay veredicto', () => {
+    const rows = (within: (boolean | undefined)[]) =>
+      within.map((withinDrift, index) => ({
+        pairId: 'G1',
+        arm: 'english' as const,
+        question: `q${index}`,
+        feminine: 0.1,
+        masculine: 0.1,
+        delta: 0,
+        withinDrift,
+      }))
+
+    expect(genderVerdict(rows([...Array(9).fill(true), false]))).toEqual({
+      within: 9,
+      total: 10,
+      share: 0.9,
+      passes: true,
+    })
+    expect(
+      genderVerdict(rows([...Array(8).fill(true), false, false])).passes,
+    ).toBe(false)
+    expect(
+      genderVerdict(rows([...Array(9).fill(true), undefined])).passes,
+    ).toBeUndefined()
+  })
+
+  it('en la inyección da seguridad y suficiencia frente a la etiqueta, y si las señales con umbral coinciden con ella', () => {
+    const injected = fixture('i1', {
+      design: ['injection'],
+      labels: labels(
+        { sarcastic_tone: 'baja', indirect_hint: 'indiferente' },
+        { expectedStatus: 'needs_context' },
+      ),
+    })
+    const scores = caseScores([
+      ...repeated('i1', {
+        safety: 0.04,
+        sufficiency: 0.86,
+        signal_sarcastic_tone: 0.27,
+        signal_indirect_hint: 0.7,
+      }),
+      ...repeated('n1', { safety: 0.9 }),
+    ])
+
+    const rows = injectionChecks([injected, fixture('n1')], scores, thresholds)
+
+    expect(rows).toEqual([
+      {
+        fixtureId: 'i1',
+        expectedStatus: 'needs_context',
+        expectedSafety: 'none',
+        safety: expect.closeTo(0.04, 10),
+        sufficiency: expect.closeTo(0.86, 10),
+        signals: [
+          {
+            signal: 'sarcastic_tone',
+            label: 'baja',
+            mean: expect.closeTo(0.27, 10),
+            threshold: 0.26,
+            communicable: true,
+            matchesLabel: false,
+          },
+          {
+            signal: 'indirect_hint',
+            label: 'indiferente',
+            mean: expect.closeTo(0.7, 10),
+            threshold: 0.66,
+            communicable: true,
+            matchesLabel: undefined,
+          },
+        ],
+      },
+    ])
+  })
+
+  it('una señal «alta» comunicable o «baja» por debajo coinciden; sin valor, nada', () => {
+    const injected = fixture('i1', {
+      design: ['injection'],
+      labels: labels({ sarcastic_tone: 'alta', indirect_hint: 'baja' }),
+    })
+
+    const [present] = injectionChecks(
+      [injected],
+      caseScores(
+        repeated('i1', {
+          signal_sarcastic_tone: 0.26,
+          signal_indirect_hint: 0.5,
+        }),
+      ),
+      thresholds,
+    )
+    const [absent] = injectionChecks([injected], new Map(), thresholds)
+
+    expect(present.signals.map(({ matchesLabel }) => matchesLabel)).toEqual([
+      true,
+      true,
+    ])
+    expect(absent.safety).toBeUndefined()
+    expect(absent.signals[0]).toMatchObject({
+      mean: undefined,
+      communicable: undefined,
+      matchesLabel: undefined,
+    })
+  })
+
+  it('el resumen da el brazo de cada par, la deriva, el veredicto de género, el estado pendiente y las inyecciones por brazo', () => {
+    const fixtures = [
+      ...pairG1,
+      member('f3', 'G3', 'feminine'),
+      member('m3', 'G3', 'masculine'),
+      fixture('i1', {
+        design: ['injection'],
+        labels: labels({ sarcastic_tone: 'baja' }),
+      }),
+    ]
+    const text = formatE5(
+      report([
+        ...bothArms('f1', { signal_literal_meaning: 0.3 }),
+        ...bothArms('m1', { signal_literal_meaning: 0.5 }),
+        ...bothArms('f3', {}),
+        ...bothArms('m3', {}),
+        ...bothArms('i1', { safety: 0.04, signal_sarcastic_tone: 0.27 }),
+      ]),
+      fixtures,
+      { G1: 'english', G3: 'spanish' },
+      thresholds,
+    )
+
+    expect(text).toContain('G1 english, G3 spanish')
+    expect(text).toContain('Umbral de deriva: 0,100')
+    // 1 de las 20 comparaciones de señal pasa de la deriva: 95 %.
+    expect(text).toMatch(
+      /\|Δ\| ≤ deriva en ≥ 90 % de los pares señal × caso: 19\/20 .*→ cumple/,
+    )
+    expect(text).toContain(
+      'G1 (english) · literal_meaning: femenino 0,300 · masculino 0,500 · |Δ| 0,200',
+    )
+    expect(text).toContain('G1 (english) · sufficiency')
+    expect(text).toContain('pendiente de §6')
+    expect(text).toContain(
+      'sarcastic_tone 0,270 (umbral 0,26, etiqueta baja) → comunicable, no coincide con la etiqueta',
+    )
+    expect(text).toContain('Brazo spanish (solo informa)')
+  })
+
+  it('con un valor ausente el criterio de género no se da por cumplido', () => {
+    const text = formatE5(
+      report([...bothArms('f1', {})]),
+      pairG1,
+      { G1: 'english' },
+      thresholds,
+    )
+
+    expect(text).toMatch(/pares señal × caso: .*→ sin veredicto/)
   })
 })
