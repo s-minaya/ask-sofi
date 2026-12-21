@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress — bloque A completo (T019 cerrada el 2026-10-19). Bloque B: E0 y G1 hechos; E0-V y E0-T pendientes; G2 se pide en cada ejecución real. Bloque C en curso: T021–T022d hechas (2026-12-19). T022f y T022g hechas (2026-12-21, decisión 11): se adopta `instructionVersion` `"2"`. T022e hecha (2026-12-21): `sarcastic_tone` 0,26 e `indirect_hint` 0,66. T023 y T023a hechas (2026-12-21): E4 cumple (`006-plan.md` §8.8). T024 hecha (2026-12-21, decisión 12): E5 cumple en |Δ| de género; estado y seguridad se cierran en T027 (`006-plan.md` §8.9). Decisión 13 (2026-12-21): `PolicyConfig` antes de L1. T027a y T027 hechas (2026-12-21): `PolicyConfig` `policyVersion` `"1"` (decisión 15). Decisión 14: Azure descartado; candidatos, el LLM y Opus-MT. E5 cerrado: e1-36 documentado como posible vulnerabilidad (`006-plan.md` §8.9). T025a hecha (2026-12-21): Opus-MT **no pasa**, porque pierde los emojis en todos los textos que los llevan (`006-plan.md` §8.10). Siguiente: la autora decide cómo sigue L1 (marcadores para emojis, Google Cloud Translation o solo el LLM).
+In Progress — bloque A completo (T019 cerrada el 2026-10-19). Bloque B: E0 y G1 hechos; E0-V y E0-T pendientes; G2 se pide en cada ejecución real. Bloque C en curso: T021–T022d hechas (2026-12-19). T022f y T022g hechas (2026-12-21, decisión 11): se adopta `instructionVersion` `"2"`. T022e hecha (2026-12-21): `sarcastic_tone` 0,26 e `indirect_hint` 0,66. T023 y T023a hechas (2026-12-21): E4 cumple (`006-plan.md` §8.8). T024 hecha (2026-12-21, decisión 12): E5 cumple en |Δ| de género; estado y seguridad se cierran en T027 (`006-plan.md` §8.9). Decisión 13 (2026-12-21): `PolicyConfig` antes de L1. T027a y T027 hechas (2026-12-21): `PolicyConfig` `policyVersion` `"1"` (decisión 15). Decisión 14: Azure descartado; candidatos, el LLM y Opus-MT. E5 cerrado: e1-36 documentado como posible vulnerabilidad (`006-plan.md` §8.9). T025a hecha (2026-12-21): Opus-MT **no pasa**, porque pierde los emojis en todos los textos que los llevan (`006-plan.md` §8.10). Spec cambiada (2026-12-21, decisión 2): sin traducción; la traducción pasa a mejora futura. Plan con las decisiones 16 y 17, aprobado el 2026-12-21. Siguiente: T031 (servidor sin traducción) y después T027b (recalibración con el brazo español).
 
 Cada bloque sigue el ciclo del plan: primero la prueba (RED), después la implementación mínima (GREEN). Una tarea de implementación no se marca hasta que pasen las pruebas de su bloque.
 
@@ -91,7 +91,7 @@ No son tareas del agente. El bloque C no puede empezar hasta que estén completa
 
 - [x] **E0** — Verificar cuenta de AI Gateway: plan, compra mínima, recarga desactivada, si un método de pago puede cobrar por encima del saldo. Resuelta con la respuesta de soporte del 2026-11-20 (`006-plan.md` §8.4.3).
 - [ ] **E0-V** — ¿Está el repositorio conectado a Vercel con despliegue automático? ¿Tiene ese proyecto acceso a AI Gateway por OIDC?
-- [ ] **E0-T** — Cuentas de los candidatos de traducción aprobados. Cuota real del F0 (§8.1: discrepancia hora/mes). _Desde la decisión 14 (2026-12-21), Azure queda descartado; Opus-MT no necesita cuenta y el LLM usa la de AI Gateway (G1)._
+- [ ] **E0-T** — Cuentas de los candidatos de traducción aprobados. Cuota real del F0 (§8.1: discrepancia hora/mes). _Desde la decisión 14 (2026-12-21), Azure queda descartado; Opus-MT no necesita cuenta y el LLM usa la de AI Gateway (G1). **No aplica desde la decisión 16** (sin traducción)._
 - [x] **G1** — Límite de gasto aprobado y aplicado: presupuesto de equipo, clave dedicada con caducidad, recarga desactivada. Aplicado y comprobado el 2026-12-18 (`006-plan.md` §8.4.4).
 - [ ] **G2** — Autorización expresa de cada ejecución, con su tope.
 
@@ -172,13 +172,28 @@ Cada tarea necesita G2. Solo datos sintéticos.
     6. Medidas y criterios. **Eliminatorios:** carga y traduce en Node 22 local; ninguna llamada de red salvo la descarga del modelo; emojis con `sameEmojis` (`englishPreparation.ts`, la validación de producción, §3.2) con fallos en ≤ 2 % de los textos, como en §5.3. **Informativos:** tamaño en disco (modelo y `node_modules` añadidos), memoria máxima, primera carga y latencia mediana y máxima por mensaje. Los límites de Vercel se comprueban con su documentación en T026.
     7. Si fallan los emojis, no se improvisa: proteger emojis con marcadores sería diseño nuevo y se propone aparte; la alternativa anotada es Google Cloud Translation (decisión 14).
   - _Completa (2026-12-21), con resultado negativo. RED: 7 fallos por «Sin implementar» en `evals/translation/poc.test.ts` (los 2 de «lanza un error» pasaban con el stub); GREEN 9/9. Medición en `006-plan.md` §8.10: carga y traduce, 0 llamadas de red; **emojis no cumple**: 11/28 textos, todos los que llevan emoji. Se añade `evals/translation` a `tsconfig.server.json`. `npm audit`: las mismas 12 vulnerabilidades antes y después de instalar. `prettier --check .`, `eslint .`, `tsc -b` y `build` sin errores; suite completa 2684/2684._
-- [ ] **T025** — L1: comparación de traducción entre el LLM y Opus-MT (decisión 14). Valoración ciega de la autora, efecto en Jev, criterios eliminatorios y de orden (§5.3). Tope: 0 € (Opus-MT) + 0,10 $ (LLM+Jev).
-- [ ] **T026** — Implementar el adaptador del proveedor de traducción elegido en L1 (`<proveedor aprobado>.ts`).
-- [ ] **T028** — Canario (~12 casos) con línea base de la ejecución base y la cadena completa. Tope: incluido.
-- [ ] **T029** — Prueba de humo de toda la cadena: `interpretHandler` local, preparador elegido y Jev, ~10 casos en español. Estado coherente con etiquetas, procedencia completa. Tope: 0,05 $.
+- ~~**T025** — L1: comparación de traducción entre el LLM y Opus-MT.~~ Cancelada por la decisión 16 (`006-plan.md` §9). Pasa a posibles tareas futuras.
+- ~~**T026** — Adaptador del proveedor de traducción elegido en L1.~~ Cancelada por la decisión 16. Pasa a posibles tareas futuras.
+- [ ] **T031** — Servidor sin traducción (`006-plan.md` §3.1, §7 y decisión 16). No necesita G2: todo con fakes y MSW.
+  - RED, en los tests que se quedan:
+    - `interpretHandler.test.ts`: el proveedor recibe el mensaje y el contexto idénticos al original (👍🏽, 🤷‍♀️, una secuencia ZWJ, una bandera y una tecla incluidos); `meta.languagePreparation` es `'none'`.
+    - `composeInterpret.test.ts`: con la credencial y una `PolicyConfig` hay dependencias; sin cualquiera de las dos, no.
+  - GREEN: `interpretHandler.ts` llama al proveedor directamente y escribe `languagePreparation: 'none'`; `composeInterpret.ts` deja de pedir un preparador.
+  - Borrado, en el mismo cambio: `englishPreparation.ts` y `englishPreparation.test.ts`; los casos del preparador en `interpretHandler.test.ts`, `composeInterpret.test.ts` e `interpretComposition.test.ts`; la línea de `englishPreparation` en `serverBoundary.test.ts`. `sameEmojis` se mueve a `evals/jev/fixtures/` para la comprobación de cobertura de E1. La lista final de borrados se enseña en el diff antes del commit.
+  - Formato, lint, typecheck, build y suite completa.
+- [ ] **T027b** — Recalibración de `PolicyConfig` con el brazo español (`006-plan.md` §9, decisión 17). Sin red ni gasto, salvo que la autora pida repetir E4.
+  - RED/GREEN en `evals/jev/analysis/`: el subcomando `policy` de `start.ts` acepta el brazo que se analiza; `e5` puede leer todos los pares en un mismo brazo.
+  - Con el brazo español de T022g, presentar a la autora los valores candidatos con el método de la decisión 15, y las opciones para `indirect_hint`, que no separa en español.
+  - La autora elige; se rellena §6 con la procedencia, `policyVersion` → `"2"`, y `jevPolicyConfig.ts` pasa su test.
+  - E5 en español (cuatro pares de género e inyecciones) con los valores nuevos, registrado en `006-plan.md` §8.9.
+  - E4 en español: **G2 concedida por la autora por adelantado (2026-12-21)**, sin volver a preguntar, con los topes de T023: `--live --profile as-is --arms spanish --repetitions 3 --max-requests 30 --max-cost-usd 0.10`. Primero en seco. Se analiza con T023a y se registra en `006-plan.md` §8.8.
+- [ ] **T028** — Canario (~12 casos) con línea base del brazo español de la ejecución base (decisión 17) y la cadena completa. Tope: incluido.
+- [ ] **T029** — Prueba de humo de toda la cadena: `interpretHandler` local, sin traducción, y Jev, ~10 casos en español. Estado coherente con las etiquetas (criterio ajustado por la decisión 13) y procedencia completa, con `languagePreparation` `'none'`. Tope: 0,05 $.
 - [ ] **T030** — Verificación final: todos los criterios de `006-spec.md`, suite sin llamadas reales, `jev.md` actualizado, informes en `evals/jev/reports/`, cierre de `006-plan.md` §8.
 
 ## Posibles tareas futuras (fuera de esta feature)
+
+- Traducción de la entrada al inglés, como mejora abierta a contribuciones (fase 016, `roadmap.md`; `006-spec.md` decisión 2). Punto de partida: requisitos de §3.2 y diseño de L1 en §5.3 de `006-plan.md`; código y pruebas del preparador hasta el commit `930cd8c`; prueba de Opus-MT en `277b854` y su resultado en §8.10. Antiguas T025 y T026. Aprobada por la autora el 2026-12-21.
 
 - Renombrar `alias` a un nombre como `requestedModel` en `ProviderProvenance` (`005`). Desde la decisión 9 guarda un ID fijo, no un alias; la spec ya dice «modelo pedido». Toca el contrato de `005`, así que necesita su propia spec o vía rápida. Anotada el 2026-12-19, aprobada como posible tarea por la autora.
 - En `011`, si hace falta: medir el efecto del expediente separado del de la petición, enviando la petición B sin expediente (hoy el runner no puede). Motivo: en E4 la diferencia mezcla los dos efectos (`006-plan.md` §8.8). Aprobada como posible tarea por la autora el 2026-12-21.
