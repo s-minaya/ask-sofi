@@ -10,7 +10,7 @@ import type {
 // Cualquier cambio de texto de este fichero sube la versión: viaja en la
 // procedencia de cada resultado y en los informes de los experimentos
 // (006-plan §3.5). Las instrucciones son provisionales hasta E2–E6.
-export const INSTRUCTION_VERSION = '1'
+export const INSTRUCTION_VERSION = '2'
 
 // `reading` recibe el expediente cuando lo hay; `assessment` (seguridad,
 // personas afectadas y suficiencia) nunca (005-spec §3, §5).
@@ -23,7 +23,10 @@ export type JevQuestion = {
 
 // Instrucciones directas que nombran los campos del estado (jev.md §6.2, §10.8).
 // Cada «Not for:» es la frontera del riesgo de interpretación del registro §3.
-const STATE = '`partnerMessage` and `currentSituation` (when present)'
+// Dice de dónde viene cada campo (contexto del dominio, decisión 11 de
+// 006-plan), pero no los objetivos del producto: eso lo decide la política.
+const STATE =
+  "`partnerMessage` (a chat message the user received from their romantic partner) and `currentSituation` (when present: the user's own description of the situation)"
 
 const reading = (
   key: string,

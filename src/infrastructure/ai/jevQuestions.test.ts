@@ -74,6 +74,30 @@ describe('jevQuestions', () => {
       }
     })
 
+    // Decisión 11 de 006-plan: Jev sabe de dónde viene cada campo, pero no los
+    // objetivos del producto, que ya aplica la política con sus umbrales.
+    it('presenta el mensaje como un chat de la pareja sentimental y el contexto como el relato del usuario', () => {
+      for (const question of allQuestions()) {
+        expect(question.instructions, question.key).toContain(
+          '`partnerMessage` (a chat message the user received from their romantic partner)',
+        )
+        expect(question.instructions, question.key).toContain(
+          "`currentSituation` (when present: the user's own description of the situation)",
+        )
+      }
+    })
+
+    it('no menciona objetivos del producto: ni Sofi, ni prudencia, ni incertidumbre', () => {
+      for (const question of allQuestions())
+        expect(question.instructions, question.key).not.toMatch(
+          /sofi|prudent|cautious|uncertain/i,
+        )
+    })
+
+    it('el cambio de redacción de la decisión 11 sube la versión a "2"', () => {
+      expect(INSTRUCTION_VERSION).toBe('2')
+    })
+
     it('un límite no se convierte en un reto ni una iniciativa pasa por encima de un «no»', () => {
       expect(SIGNAL_QUESTIONS.setting_boundary.instructions).toMatch(
         /romantic challenge/i,
