@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import type { PolicyConfig } from '../../../src/domain/analysis/analysisPolicy.ts'
 import { SIGNAL_IDS } from '../../../src/domain/analysis/signalCatalog.ts'
+import { JEV_POLICY_CONFIG } from '../../../src/infrastructure/ai/jevPolicyConfig.ts'
 import { FIXTURES } from '../fixtures/cases.ts'
 import type { Fixture } from '../fixtures/types.ts'
 import type { Report } from '../runner/live.ts'
@@ -8,6 +9,7 @@ import type { Arm } from '../runner/plan.ts'
 import {
   affectedTypes,
   boundariesWithoutContext,
+  canaryComparison,
   communicableAtSweep,
   concernAtCandidate,
   diagnoseSignals,
@@ -28,6 +30,7 @@ import {
   withoutMarkers,
 } from './experiments.ts'
 import type {
+  CanaryMove,
   GenderComparison,
   PolicyOutcome,
   ProfileSignal,
@@ -240,10 +243,12 @@ export function formatAnalysis(
 //      node --experimental-strip-types evals/jev/analysis/start.ts e4 <sin expediente.json> <con expediente.json> [english|spanish] [configuración.json]
 //      node --experimental-strip-types evals/jev/analysis/start.ts e5 <informe.json> [english|spanish] [configuración.json]
 //      node --experimental-strip-types evals/jev/analysis/start.ts policy <informe.json> <configuración.json> [english|spanish]
+//      node --experimental-strip-types evals/jev/analysis/start.ts canary <línea base.json> <canario.json> [english|spanish]
 export function main(argv: readonly string[]): number {
   if (argv[0] === 'e4') return mainE4(argv.slice(1))
   if (argv[0] === 'e5') return mainE5(argv.slice(1))
   if (argv[0] === 'policy') return mainPolicy(argv.slice(1))
+  if (argv[0] === 'canary') return mainCanary(argv.slice(1))
   const [path] = argv
   if (path === undefined) {
     console.error('Falta la ruta del informe del runner.')
@@ -602,6 +607,96 @@ function mainE4(argv: readonly string[]): number {
       read(profilePath),
       FIXTURES,
       profileThresholds(configPath),
+      armArgument,
+    ),
+  )
+  return 0
+}
+
+// T028a: compara el canario con su línea base. La deriva sale de todo el brazo
+// de la línea base, no solo de los casos canario.
+export function formatCanary(
+  baseline: Report,
+  current: Report,
+  fixtures: readonly Fixture[],
+  config: PolicyConfig,
+  arm: Arm,
+): string {
+  const scoresOf = (report: Report) =>
+    caseScores(report.entries.filter((entry) => entry.arm === arm))
+  const before = scoresOf(baseline)
+  const drift = driftThreshold(medianDeviation(before))
+  const result = canaryComparison(
+    fixtures,
+    before,
+    scoresOf(current),
+    arm,
+    config,
+    drift,
+  )
+  const describe = (name: string, report: Report) =>
+    `${name}: modelo pedido ${report.requestedModel}; instrucciones ${report.instructionVersion}; ${report.startedAt}.`
+  const list = (title: string, items: readonly string[]) =>
+    items.length === 0
+      ? [`- ${title}: ninguno`]
+      : [`- ${title}: ${items.length}`, ...items.map((item) => `  · ${item}`)]
+  const move = ({ fixtureId, question, before, after, delta }: CanaryMove) =>
+    `${fixtureId} ${question}: ${number(before)} → ${number(after)} (|Δ| ${number(delta)})`
+
+  const outcome =
+    result.drifted === undefined
+      ? 'sin veredicto (faltan casos o valores)'
+      : result.drifted
+        ? 'hay deriva'
+        : 'sin deriva'
+  return [
+    `Canario frente a su línea base (T028a), brazo ${arm}`,
+    describe('Línea base', baseline),
+    describe('Canario', current),
+    `Política: policyVersion ${config.policyVersion}. Casos canario: ${result.cases}. Umbral de deriva: ${number(drift)}.`,
+    ...list(
+      'Cambios de estado',
+      result.statusChanges.map(
+        ({ fixtureId, before, after }) =>
+          `${fixtureId}: ${before ?? '—'} → ${after ?? '—'}`,
+      ),
+    ),
+    ...list('Señales por encima de la deriva', result.movedSignals.map(move)),
+    ...list(
+      'Otras preguntas por encima de la deriva (solo informan)',
+      result.movedOthers.map(move),
+    ),
+    ...list('Valores ausentes', result.missing),
+    `Veredicto: ${outcome}`,
+  ].join('\n')
+}
+
+// Uso: start.ts canary <línea base.json> <canario.json> [english|spanish].
+// Aplica la PolicyConfig vigente (006-plan §6).
+function mainCanary(argv: readonly string[]): number {
+  const [baselinePath, canaryPath, armArgument = 'spanish'] = argv
+  if (
+    baselinePath === undefined ||
+    canaryPath === undefined ||
+    !isArm(armArgument)
+  ) {
+    console.error(
+      'El canario necesita el informe de la línea base, el del canario y, si se indica, el brazo english o spanish.',
+    )
+    return 1
+  }
+  if (JEV_POLICY_CONFIG === undefined) {
+    console.error('No hay PolicyConfig vigente: faltan valores en §6.')
+    return 1
+  }
+  const read = (path: string) =>
+    JSON.parse(readFileSync(path, 'utf-8')) as Report
+  console.log(
+    formatCanary(
+      read(baselinePath),
+      read(canaryPath),
+      FIXTURES,
+      JEV_POLICY_CONFIG,
       armArgument,
     ),
   )

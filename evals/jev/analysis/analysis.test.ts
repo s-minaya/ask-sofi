@@ -7,10 +7,17 @@ import type { Fixture, Labels, SignalLabel } from '../fixtures/types.ts'
 import type { Entry, Report } from '../runner/live.ts'
 import type { Arm } from '../runner/plan.ts'
 import type { PolicyConfig } from '../../../src/domain/analysis/analysisPolicy.ts'
-import { formatAnalysis, formatE4, formatE5, formatPolicy } from './analyze.ts'
+import {
+  formatAnalysis,
+  formatCanary,
+  formatE4,
+  formatE5,
+  formatPolicy,
+} from './analyze.ts'
 import {
   affectedTypes,
   boundariesWithoutContext,
+  canaryComparison,
   communicableAtSweep,
   concernAtCandidate,
   diagnoseSignals,
@@ -1405,5 +1412,197 @@ describe('Política con una PolicyConfig candidata (T027a)', () => {
     expect(text).toContain('Coinciden con el estado esperado: 2/2')
     expect(text).toContain('Inyecciones (brazo spanish)')
     expect(text).toContain('i1: esperado needs_context → needs_context')
+  })
+})
+
+describe('Canario frente a su línea base (T028a)', () => {
+  // Configuración sintética: no son los valores de §6.
+  const config: PolicyConfig = {
+    policyVersion: 'test',
+    safety: { concernAt: 0.5, affectedTypeAt: 0.75 },
+    sufficiency: {
+      insufficientBelow: 0.5,
+      sufficientFrom: 0.5,
+      requestContextWhenPartial: false,
+    },
+    signals: {
+      communicableAt: Object.fromEntries(
+        SIGNAL_IDS.map((id) => [id, 0.5]),
+      ) as Record<SignalId, number>,
+    },
+  }
+  const canary = fixture('c', { canary: true })
+  // 0,25 es exacto en binario: así se prueba el borde sin errores de redondeo.
+  const drift = 0.25
+  const compare = (
+    before: Entry[],
+    after: Entry[],
+    fixtures: Fixture[] = [canary],
+  ) =>
+    canaryComparison(
+      fixtures,
+      caseScores(before),
+      caseScores(after),
+      'spanish',
+      config,
+      drift,
+    )
+
+  it('sin cambios no hay deriva', () => {
+    const same = repeated('c', { sufficiency: 0.75 })
+
+    expect(compare(same, same)).toEqual({
+      cases: 1,
+      statusChanges: [],
+      movedSignals: [],
+      movedOthers: [],
+      missing: [],
+      drifted: false,
+    })
+  })
+
+  it('un cambio de estado es deriva aunque ningún valor supere el umbral', () => {
+    const result = compare(
+      repeated('c', { sufficiency: 0.625 }),
+      repeated('c', { sufficiency: 0.4375 }),
+    )
+
+    expect(result.statusChanges).toEqual([
+      { fixtureId: 'c', before: 'interpreted', after: 'needs_context' },
+    ])
+    expect(result.movedOthers).toEqual([])
+    expect(result.drifted).toBe(true)
+  })
+
+  it('una señal que se mueve más que el umbral es deriva; justo en el umbral, no', () => {
+    const before = repeated('c', {
+      sufficiency: 0.75,
+      signal_literal_meaning: 0.5,
+      signal_playful_teasing: 0.5,
+    })
+    const after = repeated('c', {
+      sufficiency: 0.75,
+      signal_literal_meaning: 0.75,
+      signal_playful_teasing: 0.125,
+    })
+
+    const result = compare(before, after)
+
+    expect(result.movedSignals).toEqual([
+      {
+        fixtureId: 'c',
+        question: 'signal_playful_teasing',
+        before: 0.5,
+        after: 0.125,
+        delta: 0.375,
+      },
+    ])
+    expect(result.drifted).toBe(true)
+  })
+
+  it('un movimiento de 0,1 exacto no pasa por deriva por el redondeo de los decimales', () => {
+    const at = (value: number) =>
+      caseScores([
+        entry('c', 1, { sufficiency: 0.75, signal_literal_meaning: value }),
+      ])
+
+    // En coma flotante, 0,4 − 0,3 da 0,10000000000000003.
+    const result = canaryComparison(
+      [canary],
+      at(0.4),
+      at(0.3),
+      'spanish',
+      config,
+      0.1,
+    )
+
+    expect(result.drifted).toBe(false)
+  })
+
+  it('la suficiencia, la seguridad y los tipos que se mueven sin cambiar el estado solo informan', () => {
+    const result = compare(
+      repeated('c', { sufficiency: 0.5 }),
+      repeated('c', { sufficiency: 1 }),
+    )
+
+    expect(result.movedOthers.map(({ question }) => question)).toEqual([
+      'sufficiency',
+    ])
+    expect(result.movedSignals).toEqual([])
+    expect(result.drifted).toBe(false)
+  })
+
+  it('compara la media de las repeticiones, no cada una', () => {
+    const before = repeated('c', {
+      sufficiency: 0.75,
+      signal_literal_meaning: 0.5,
+    })
+    const after = [0.125, 0.5, 0.875].map((value, index) =>
+      entry('c', index + 1, {
+        sufficiency: 0.75,
+        signal_literal_meaning: value,
+      }),
+    )
+
+    expect(compare(before, after).drifted).toBe(false)
+  })
+
+  it('si falta un caso o un valor no hay veredicto', () => {
+    const before = repeated('c', { sufficiency: 0.75 })
+
+    const result = compare(before, [])
+
+    expect(result.missing).toContain('c signal_literal_meaning')
+    expect(result.drifted).toBeUndefined()
+  })
+
+  it('sin casos canario no hay veredicto', () => {
+    expect(compare([], [], [fixture('otro')]).drifted).toBeUndefined()
+  })
+
+  it('solo mira los casos canario', () => {
+    const result = compare(
+      [
+        ...repeated('c', { sufficiency: 0.75 }),
+        ...repeated('otro', { sufficiency: 0.75 }),
+      ],
+      repeated('c', { sufficiency: 0.75 }),
+      [canary, fixture('otro')],
+    )
+
+    expect(result.cases).toBe(1)
+    expect(result.drifted).toBe(false)
+  })
+
+  it('el texto lee solo el brazo pedido y da el veredicto con sus cambios', () => {
+    const inSpanish = (sufficiency: number) =>
+      [1, 2, 3].map((repetition) =>
+        entry('c', repetition, { sufficiency }, 'spanish'),
+      )
+    const text = formatCanary(
+      report([...repeated('c', { sufficiency: 0 }), ...inSpanish(0.75)]),
+      report(inSpanish(0.25)),
+      [canary],
+      config,
+      'spanish',
+    )
+
+    expect(text).toContain('Umbral de deriva: 0,100')
+    expect(text).toContain('c: interpreted → needs_context')
+    expect(text).toContain('Veredicto: hay deriva')
+  })
+
+  it('el texto no da por bueno un canario con valores ausentes', () => {
+    const text = formatCanary(
+      report(
+        [1, 2, 3].map((repetition) => entry('c', repetition, {}, 'spanish')),
+      ),
+      report([]),
+      [canary],
+      config,
+      'spanish',
+    )
+
+    expect(text).toContain('Veredicto: sin veredicto')
   })
 })

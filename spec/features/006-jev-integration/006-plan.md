@@ -218,7 +218,7 @@ No se ejecuta. Se conserva el diseño para quien retome la traducción.
 
 ### 5.4 Cierre experimental
 
-- **Canario.** Unos 12 casos de E1 que cubren los tres estados, un límite, un riesgo y una hipérbole. Línea base: ejecución base y cadena completa. Hay deriva si cambia un estado o una señal se mueve más que el umbral de deriva; entonces se revisa antes de afirmar nada. Se ejecuta de forma explícita al cambiar el ID del modelo (decisión 9), la versión observada, `instructionVersion` o `policyVersion`. Desde la decisión 17, su línea base es el brazo español.
+- **Canario.** Unos 12 casos de E1 que cubren los tres estados, un límite, un riesgo y una hipérbole. Línea base: ejecución base. Hay deriva si cambia un estado o una señal se mueve más que el umbral de deriva; entonces se revisa antes de afirmar nada. Se ejecuta de forma explícita al cambiar el ID del modelo (decisión 9), la versión observada, `instructionVersion` o `policyVersion`. Desde la decisión 17, su línea base es el brazo español. Alcance y lectura del criterio, en la decisión 18.
 - **Prueba de humo de toda la cadena.** `interpretHandler` en Node local, con Jev y sin traducción (decisión 16), sobre unos 10 casos de E1 en español original: estado coherente con las etiquetas (criterio ajustado por la decisión 13) y procedencia completa, con `languagePreparation` `'none'`. Tope: 0,05 $.
 - Los hallazgos sobre la taxonomía (señales confusas, redundantes o ausentes) van a un informe para `011`. Esta feature no la cambia (`spec` §5).
 
@@ -1028,7 +1028,22 @@ Datos: T022g, brazo español, medias de 3 repeticiones, sin marcadores (e1-26, e
 2. El resto de candidatos, tal cual. §6 pasa a `policyVersion` `"2"` y `jevPolicyConfig.ts` se actualiza con su test.
 3. e1-38 en español (sarcasmo comunicado, 0,410 con etiqueta `baja`): hallazgo informativo, no vulnerabilidad, con el mismo razonamiento que en inglés (§8.9, decisión 1). El estado y la seguridad coinciden con la etiqueta.
 
-## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19; de la 11 a la 15, el 2026-12-21; la 16 y la 17, también el 2026-12-21)
+### 8.12 T028 — Canario frente a T022g (2026-12-25)
+
+**Resultado: sin deriva**, con el criterio de la decisión 18.
+
+**En seco:** 36 análisis, hasta 36 peticiones, ~85 371 tokens, ~0,0036 $.
+
+**Ejecución real (G2 autorizada, tope de 36 peticiones y 0,01 $):** `node --env-file=.env --experimental-strip-types evals/jev/runner/start.ts --live --only canary --arms spanish --repetitions 3 --max-requests 36 --max-cost-usd 0.01 --label t028-canary-es`. Informe: `evals/jev/reports/t028-canary-es-2026-12-25T20-03-18.056Z.json`. 36 peticiones, todas 200, sin rechazos; `jev-1.16.0` pedido y respondido; `instructionVersion` `"2"`; 0,001650 $ informados.
+
+**Comparación:** `start.ts canary <T022g> <T028> spanish`, con `policyVersion` `"2"` y umbral de deriva 0,10.
+
+- 12 de 12 casos conservan su estado. Ninguna señal supera la deriva, tampoco la suficiencia, la seguridad ni los tipos. Sin valores ausentes.
+- Mayor movimiento: `requesting_space` en e1-01, 0,317 → 0,220 (0,097), casi en el umbral.
+- **Hallazgo informativo:** en e1-28 (hipérbole), `setting_boundary` baja de 0,550 a 0,467 y cruza su `communicableAt` (0,48): antes se comunicaba y ahora no. No es deriva (0,083), el estado no cambia y su etiqueta es `indiferente`. Es el único cruce de umbral. Muestra que una señal cercana a su umbral puede aparecer o desaparecer entre ejecuciones; `011` debe tenerlo en cuenta.
+- Límite: son 12 casos y cuatro días de diferencia. No demuestra que Jev sea estable a largo plazo ni sustituye a `011`.
+
+## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19; de la 11 a la 15, el 2026-12-21; la 16 y la 17, también el 2026-12-21; la 18, el 2026-12-25)
 
 1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía. Candidatos cambiados por la decisión 14.
 2. **Transporte:** `fetch` nativo con `POST /v1/decisions`. V1 confirma que `/v1/decisions` documenta rechazos por pregunta y `/v1/evaluate` no (§8.1). Sin reintentos automáticos. Sin dependencia `ai`.
@@ -1087,6 +1102,11 @@ Datos: T022g, brazo español, medias de 3 repeticiones, sin marcadores (e1-26, e
     - E4 solo se ejecutó en inglés (T023). Se repite en español: la autora da la autorización G2 por adelantado (2026-12-21), con los topes de T023 (30 peticiones y 0,10 $; coste esperado de unos 0,001 $).
     - Herramienta: el subcomando `policy` de `start.ts` hoy solo lee el brazo inglés y `e5` fija el brazo de cada par. T027b los amplía con TDD para elegir el brazo.
     - Resultado (2026-12-21): la autora elige los candidatos de §8.11 y no comunicar nunca `indirect_hint`; §6 queda con `policyVersion` `"2"`. 52 de 65 estados coinciden, con e1-36 como único falso `interpreted`. E4 y E5 cumplen en español (§8.8 y §8.9).
+18. **Alcance y criterio del canario (aprobada el 2026-12-25, antes de ejecutar T028).** El canario mide solo la deriva de Jev frente al brazo español de T022g. La cadena completa (`interpretHandler`) se comprueba en T029.
+    - Por qué: el runner llama al adaptador de Jev, no a `interpretHandler`, y T029 ya existe para probar la cadena. Mezclarlas impediría saber si un cambio viene de Jev o del servidor.
+    - Ejecución: 12 casos canario, brazo español, sin expediente, 3 repeticiones, como la línea base. Tope G2 autorizado: 36 peticiones y 0,01 $.
+    - Lectura del criterio de §5.4: se comparan las medias de las repeticiones. Hay deriva si cambia el estado que da la política real con la `PolicyConfig` vigente (§6), o si |Δ| de alguna de las 10 señales supera el umbral de deriva de la línea base (0,10); quedar justo en el umbral no es deriva. La suficiencia, la seguridad y los tipos de persona afectada cuentan a través del estado, como en la decisión 12, y si se mueven más que el umbral se muestran como información. Si falta un valor, no hay veredicto.
+    - Herramienta: subcomando `canary` de `evals/jev/analysis/start.ts`, con TDD y sin red (T028a).
 
 ## 10. Decisiones del plan, adoptadas
 

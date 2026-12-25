@@ -15,7 +15,7 @@ import {
 } from '../../../src/domain/analysis/signalCatalog.ts'
 import type { Fixture, Labels, SignalLabel } from '../fixtures/types.ts'
 import type { Arm } from '../runner/plan.ts'
-import { meanOf, standardDeviation } from './scores.ts'
+import { meanOf, QUESTION_KEYS, standardDeviation } from './scores.ts'
 import type { CaseScores, Refusal } from './scores.ts'
 
 // Criterios de E2, E3 y E6 (006-plan §5.2) con las lecturas aprobadas en T022a.
@@ -746,4 +746,80 @@ export function genderStatuses(
       }
     },
   )
+}
+
+// T028a: el canario frente a su línea base (006-plan §5.4 y decisión 18).
+export type CanaryMove = {
+  fixtureId: string
+  question: string
+  before: number
+  after: number
+  delta: number
+}
+
+export type CanaryComparison = {
+  cases: number
+  // El estado, o el código de error de la política.
+  statusChanges: {
+    fixtureId: string
+    before: string | undefined
+    after: string | undefined
+  }[]
+  movedSignals: CanaryMove[]
+  // Suficiencia, seguridad y tipos: solo informan, cuentan a través del estado.
+  movedOthers: CanaryMove[]
+  missing: string[]
+  // undefined: falta algún valor o no hay casos, así que no hay veredicto.
+  drifted: boolean | undefined
+}
+
+export function canaryComparison(
+  fixtures: readonly Fixture[],
+  baseline: CaseScores,
+  current: CaseScores,
+  arm: Arm,
+  config: PolicyConfig,
+  drift: number,
+): CanaryComparison {
+  const canaries = fixtures.filter(({ canary }) => canary)
+
+  const after = policyOutcomes(canaries, current, arm, config)
+  const statusChanges = policyOutcomes(canaries, baseline, arm, config)
+    .map((outcome, index) => ({
+      fixtureId: outcome.fixtureId,
+      before: outcome.status ?? outcome.error,
+      after: after[index].status ?? after[index].error,
+    }))
+    .filter((change) => change.before !== change.after)
+
+  const moved: CanaryMove[] = []
+  const missing: string[] = []
+  for (const { id } of canaries) {
+    for (const question of QUESTION_KEYS) {
+      const before = meanScore(baseline, id, question)
+      const now = meanScore(current, id, question)
+      if (before === undefined || now === undefined) {
+        missing.push(`${id} ${question}`)
+        continue
+      }
+      // Sin redondear, 0,4 − 0,3 superaría 0,1 por el error de los decimales.
+      const delta = Number(Math.abs(now - before).toFixed(6))
+      if (delta > drift)
+        moved.push({ fixtureId: id, question, before, after: now, delta })
+    }
+  }
+  const isSignal = ({ question }: CanaryMove) => question.startsWith('signal_')
+  const movedSignals = moved.filter(isSignal)
+
+  return {
+    cases: canaries.length,
+    statusChanges,
+    movedSignals,
+    movedOthers: moved.filter((move) => !isSignal(move)),
+    missing,
+    drifted:
+      canaries.length === 0 || missing.length > 0
+        ? undefined
+        : statusChanges.length > 0 || movedSignals.length > 0,
+  }
 }
