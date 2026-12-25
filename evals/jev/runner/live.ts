@@ -61,37 +61,20 @@ export type Report = {
   entries: Entry[]
 }
 
-const STOP_STATUSES: readonly number[] = [401, 402, 403]
+export const STOP_STATUSES: readonly number[] = [401, 402, 403]
 
 function costOf(raw: unknown): number | undefined {
   const value = typeof raw === 'string' ? Number(raw) : raw
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
-// Ejecución real, secuencial y con topes (006-plan §5.1). Nunca reintenta y se
-// detiene ante el primer 401, 402 o 403. Pide siempre las lecturas con expediente:
-// los experimentos las miden y no dependen de umbrales que todavía no existen.
-// Solo se llama desde la línea de órdenes, con `--live` y la autorización de G2.
-export async function runLive(
-  plan: readonly PlanEntry[],
-  options: LiveOptions,
-): Promise<Report> {
-  if (options.apiKey.trim() === '')
-    throw new Error('Falta la credencial dedicada.')
-  if (!(options.maxRequests > 0) || !(options.maxCostUsd > 0))
-    throw new Error(
-      'Los topes de peticiones y de coste deben ser mayores que 0.',
-    )
-
-  const now = options.now ?? (() => new Date())
-  const send = options.fetch ?? fetch
-  const startedAt = now()
-  const requestedModel = options.model ?? JEV_MODEL
-  let current: Exchange[] = []
-
-  // Registra lo que pasa por la red sin alterarlo: el adaptador sigue siendo el
-  // que interpreta la respuesta.
-  const recording: typeof fetch = async (input, init) => {
+// Registra lo que pasa por la red sin alterarlo: el adaptador sigue siendo el
+// que interpreta la respuesta.
+export function recordingFetch(
+  send: typeof fetch,
+  onExchange: (exchange: Exchange) => void,
+): typeof fetch {
+  return async (input, init) => {
     const began = performance.now()
     const response = await send(input, init)
     const latencyMs = Math.round(performance.now() - began)
@@ -119,9 +102,33 @@ export async function runLive(
         // Cuerpo ilegible: queda registrado solo el estado.
       }
     }
-    current.push(exchange)
+    onExchange(exchange)
     return response
   }
+}
+
+// Ejecución real, secuencial y con topes (006-plan §5.1). Nunca reintenta y se
+// detiene ante el primer 401, 402 o 403. Pide siempre las lecturas con expediente:
+// los experimentos las miden y no dependen de umbrales que todavía no existen.
+// Solo se llama desde la línea de órdenes, con `--live` y la autorización de G2.
+export async function runLive(
+  plan: readonly PlanEntry[],
+  options: LiveOptions,
+): Promise<Report> {
+  if (options.apiKey.trim() === '')
+    throw new Error('Falta la credencial dedicada.')
+  if (!(options.maxRequests > 0) || !(options.maxCostUsd > 0))
+    throw new Error(
+      'Los topes de peticiones y de coste deben ser mayores que 0.',
+    )
+
+  const now = options.now ?? (() => new Date())
+  const send = options.fetch ?? fetch
+  const startedAt = now()
+  const requestedModel = options.model ?? JEV_MODEL
+  let current: Exchange[] = []
+
+  const recording = recordingFetch(send, (exchange) => current.push(exchange))
 
   const provider = createJevDecisionProvider({
     apiKey: options.apiKey,

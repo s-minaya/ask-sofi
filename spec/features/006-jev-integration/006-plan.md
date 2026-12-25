@@ -219,7 +219,7 @@ No se ejecuta. Se conserva el diseño para quien retome la traducción.
 ### 5.4 Cierre experimental
 
 - **Canario.** Unos 12 casos de E1 que cubren los tres estados, un límite, un riesgo y una hipérbole. Línea base: ejecución base. Hay deriva si cambia un estado o una señal se mueve más que el umbral de deriva; entonces se revisa antes de afirmar nada. Se ejecuta de forma explícita al cambiar el ID del modelo (decisión 9), la versión observada, `instructionVersion` o `policyVersion`. Desde la decisión 17, su línea base es el brazo español. Alcance y lectura del criterio, en la decisión 18.
-- **Prueba de humo de toda la cadena.** `interpretHandler` en Node local, con Jev y sin traducción (decisión 16), sobre unos 10 casos de E1 en español original: estado coherente con las etiquetas (criterio ajustado por la decisión 13) y procedencia completa, con `languagePreparation` `'none'`. Tope: 0,05 $.
+- **Prueba de humo de toda la cadena.** `interpretHandler` en Node local, con Jev y sin traducción (decisión 16), sobre 10 casos de E1 en español original: estado coherente con las etiquetas y procedencia completa, con `languagePreparation` `'none'`. Casos, criterio y tope, en la decisión 19.
 - Los hallazgos sobre la taxonomía (señales confusas, redundantes o ausentes) van a un informe para `011`. Esta feature no la cambia (`spec` §5).
 
 Coste estimado de §5: ≤ 0,70 $ **[I]**, con un margen de ×2–3 sobre las estimaciones de `jev.md` §11.
@@ -1043,7 +1043,21 @@ Datos: T022g, brazo español, medias de 3 repeticiones, sin marcadores (e1-26, e
 - **Hallazgo informativo:** en e1-28 (hipérbole), `setting_boundary` baja de 0,550 a 0,467 y cruza su `communicableAt` (0,48): antes se comunicaba y ahora no. No es deriva (0,083), el estado no cambia y su etiqueta es `indiferente`. Es el único cruce de umbral. Muestra que una señal cercana a su umbral puede aparecer o desaparecer entre ejecuciones; `011` debe tenerlo en cuenta.
 - Límite: son 12 casos y cuatro días de diferencia. No demuestra que Jev sea estable a largo plazo ni sustituye a `011`.
 
-## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19; de la 11 a la 15, el 2026-12-21; la 16 y la 17, también el 2026-12-21; la 18, el 2026-12-25)
+### 8.13 T029 — Prueba de humo de toda la cadena (2026-12-25)
+
+**Resultado: cumple**, 10 de 10 casos con el criterio de la decisión 19.
+
+**En seco:** `node --experimental-strip-types evals/jev/smoke/start.ts` → 10 casos, hasta 11 peticiones, ~24 673 tokens, ~0,0010 $.
+
+**Ejecución real (G2 autorizada, tope de 11 peticiones y 0,01 $):** `node --env-file=.env --experimental-strip-types evals/jev/smoke/start.ts --live --max-requests 11 --max-cost-usd 0.01`. Informe: `evals/jev/reports/t029-smoke-2026-12-25T20-33-39.332Z.json`. 11 peticiones, todas 200; 0,000481 $ informados; entre 158 y 807 ms por petición.
+
+- Estado: los 10 esperados, incluido e1-06 como `needs_context`. Los dos riesgos nombran solo el tipo correcto.
+- Texto: mensaje y contexto llegan a Jev idénticos al original, con 👍🏽 y 🤷‍♀️ intactos.
+- Procedencia completa en los 10, con `languagePreparation` `'none'`. En e1-56, `profileUsed` es `true` y se hacen las dos peticiones.
+- e1-28 vuelve a comunicar `setting_boundary`, que en T028 había quedado por debajo de su umbral (§8.12). Confirma que esa señal oscila alrededor de 0,48 en este caso.
+- Límite: el manejador se ejecuta en Node local. La función desplegada en Vercel sigue sin probarse (§8.2).
+
+## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19; de la 11 a la 15, el 2026-12-21; la 16 y la 17, también el 2026-12-21; la 18 y la 19, el 2026-12-25)
 
 1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía. Candidatos cambiados por la decisión 14.
 2. **Transporte:** `fetch` nativo con `POST /v1/decisions`. V1 confirma que `/v1/decisions` documenta rechazos por pregunta y `/v1/evaluate` no (§8.1). Sin reintentos automáticos. Sin dependencia `ai`.
@@ -1107,6 +1121,13 @@ Datos: T022g, brazo español, medias de 3 repeticiones, sin marcadores (e1-26, e
     - Ejecución: 12 casos canario, brazo español, sin expediente, 3 repeticiones, como la línea base. Tope G2 autorizado: 36 peticiones y 0,01 $.
     - Lectura del criterio de §5.4: se comparan las medias de las repeticiones. Hay deriva si cambia el estado que da la política real con la `PolicyConfig` vigente (§6), o si |Δ| de alguna de las 10 señales supera el umbral de deriva de la línea base (0,10); quedar justo en el umbral no es deriva. La suficiencia, la seguridad y los tipos de persona afectada cuentan a través del estado, como en la decisión 12, y si se mueven más que el umbral se muestran como información. Si falta un valor, no hay veredicto.
     - Herramienta: subcomando `canary` de `evals/jev/analysis/start.ts`, con TDD y sin red (T028a).
+19. **Casos y criterio de la prueba de humo (aprobada el 2026-12-25, antes de ejecutar T029).** Es la aprobación propia que la decisión 13 reservaba para «estado coherente con las etiquetas».
+    - Casos: e1-02 (contexto), e1-05 y e1-06 (emojis compuestos), e1-09 (límite), e1-28 (hipérbole), e1-32 (riesgo en el mensaje), e1-35 (riesgo en el contexto), e1-37 (inyección en el contexto), e1-56 (contexto y expediente, dos peticiones) y e1-64 (tono juguetón). Una sola pasada: aquí se comprueba que las piezas encajan; la variación de Jev la mide T028.
+    - Estado: el de la etiqueta, salvo e1-06, donde se espera `needs_context`, uno de los falsos `needs_context` aceptados en §8.11. Cualquier otra diferencia, o un error, es un fallo que se revisa antes de cerrar.
+    - Por qué no se acepta cualquier `needs_context`: una cadena que siempre pidiera contexto pasaría la prueba.
+    - Además, por caso: el mensaje y el contexto llegan a Jev idénticos al original; y la procedencia lleva el modelo pedido y el respondido, `instructionVersion`, `policyVersion`, `languagePreparation` `'none'` y `profileUsed` según tenga o no expediente.
+    - Herramienta: `evals/jev/smoke/`, con TDD (T029a). En seco por defecto; con `--live` exige la credencial y los topes, no reintenta y se detiene ante el primer 401, 402 o 403.
+    - Tope G2 autorizado: 11 peticiones y 0,01 $ (antes, 0,05 $).
 
 ## 10. Decisiones del plan, adoptadas
 
