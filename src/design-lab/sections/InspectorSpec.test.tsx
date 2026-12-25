@@ -530,6 +530,9 @@ describe('InspectorSpec · línea de tiempo', () => {
     return animation
   }
   let live: ReturnType<typeof fakeStripAnimation>[]
+  // La del recurso en pantalla. Si pasa un fotograma antes de elegirlo, la primera de la lista
+  // es la del recurso inicial, que ya no está en la página.
+  const current = () => live.at(-1)!
 
   beforeEach(() => {
     live = []
@@ -580,7 +583,7 @@ describe('InspectorSpec · línea de tiempo', () => {
       screen.getByRole('button', { name: 'Reproducir' }),
     ).toBeInTheDocument()
     expect(stage()).toHaveAttribute('data-frozen', 'true')
-    expect(live[0].writes).toEqual([1500])
+    expect(current().writes).toEqual([1500])
   })
 
   it('recorrer una pasada que ya terminó la reinicia sin perder la pausa', async () => {
@@ -588,7 +591,7 @@ describe('InspectorSpec · línea de tiempo', () => {
     await tick()
     const before = painted()
     // La pasada termina: el navegador deja de exponer su animación.
-    live[0].playState = 'idle'
+    current().playState = 'idle'
     Object.defineProperty(Element.prototype, 'getAnimations', {
       configurable: true,
       value: () => [],
