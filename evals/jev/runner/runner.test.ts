@@ -332,6 +332,28 @@ describe('runLive', () => {
     expect(report.halted).toBeUndefined()
   })
 
+  it('una petición sin respuesta cuenta contra el tope de peticiones y consta en el informe', async () => {
+    const received = gateway(() => HttpResponse.error())
+
+    const report = await run({ maxRequests: 2 })
+
+    expect(received).toHaveLength(2)
+    expect(report.requests).toBe(2)
+    expect(report.halted).toBe('max_requests')
+    expect(report.entries[0].exchanges[0].status).toBe(0)
+  })
+
+  it('una petición sin respuesta suma su coste estimado: pudo procesarse y cobrarse', async () => {
+    const received = gateway(() => HttpResponse.error())
+
+    const report = await run({ maxCostUsd: 0.00000001 })
+
+    expect(received).toHaveLength(1)
+    expect(report.costUsd).toBeGreaterThan(0)
+    expect(report.costSource).toBe('estimated')
+    expect(report.halted).toBe('max_cost')
+  })
+
   it('con expediente cuenta las dos peticiones contra el tope antes de enviarlas', async () => {
     const withProfile = buildPlan(
       [fixture('a', { profile: { sarcasm: 'often' } })],

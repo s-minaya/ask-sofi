@@ -22,6 +22,7 @@ type RawAnswer = { type?: string; name?: string } & Record<string, unknown>
 // Una petición HTTP a la pasarela. Los errores de la pasarela no guardan su
 // cuerpo: es texto del proveedor.
 export type Exchange = {
+  // 0 si no hubo respuesta: error de red o tiempo de espera agotado.
   status: number
   latencyMs: number
   respondedModel?: string
@@ -76,14 +77,24 @@ export function recordingFetch(
 ): typeof fetch {
   return async (input, init) => {
     const began = performance.now()
-    const response = await send(input, init)
-    const latencyMs = Math.round(performance.now() - began)
     const exchange: Exchange = {
-      status: response.status,
-      latencyMs,
+      status: 0,
+      latencyMs: 0,
       estimatedCostUsd: costOfTokens(tokensOf(String(init?.body ?? ''))),
       answers: [],
     }
+    let response: Response
+    try {
+      response = await send(input, init)
+    } catch (error) {
+      // Sin respuesta, la pasarela pudo procesarla y cobrarla: cuenta contra
+      // los topes con su coste estimado.
+      exchange.latencyMs = Math.round(performance.now() - began)
+      onExchange(exchange)
+      throw error
+    }
+    exchange.status = response.status
+    exchange.latencyMs = Math.round(performance.now() - began)
     if (response.ok) {
       try {
         const envelope = (await response.clone().json()) as Record<
