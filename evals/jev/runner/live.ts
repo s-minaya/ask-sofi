@@ -51,7 +51,7 @@ export type Report = {
   // La versión no se puede observar a través de AI Gateway (jev.md §1, E8).
   observedVersion: 'unknown'
   instructionVersion: string
-  // Los experimentos con inglés de referencia no pasan por ningún preparador.
+  // La entrada se envía sin traducir (006-plan, decisión 16).
   preparer: null
   routing: { only: string[]; disallowPromptTraining: boolean }
   limits: { maxRequests: number; maxCostUsd: number }

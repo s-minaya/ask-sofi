@@ -379,7 +379,7 @@ El resultado del dominio puede ser `interpreted`, `needs_context` o `safety_conc
 
 **Objetivo:** conectar el dominio de Ask Sofi con un motor probabilístico sin acoplar toda la aplicación a un proveedor concreto.
 
-Feature prevista:
+Feature completada el 2026-12-26:
 
 ```text
 spec/features/006-jev-integration/
@@ -389,9 +389,9 @@ spec/features/006-jev-integration/
 
 El mensaje y el contexto llegan a Jev en su idioma original, sin traducir ni modificar; los emojis llegan intactos. No se asignará automáticamente un significado emocional a cada símbolo.
 
-Hasta el 2026-12-21 estaba previsto preparar la entrada en inglés. Se descartó (`006-spec.md`, decisión 2): Azure AI Translator, por coste; Opus-MT, porque pierde los emojis (`006-plan.md` §8.10); y el LLM, por el coste y la complejidad de una mejora que el proyecto puede dejar abierta a contribuciones.
+La traducción al inglés se descartó (`006-spec.md`, decisión 2): Azure AI Translator, por coste; Opus-MT, porque pierde los emojis (`006-plan.md` §8.10); y el LLM, por el coste y la complejidad de una mejora que el proyecto puede dejar abierta a contribuciones.
 
-Limitación conocida: Jev rinde algo peor en español que en inglés. Las cifras medidas están en `006-spec.md` §2 y deben explicarse en la documentación pública del proyecto.
+Limitación conocida: Jev rinde algo peor en español que en inglés. Las cifras medidas están en `006-spec.md` §2 y en el `README.md`.
 
 La traducción al inglés queda como mejora futura abierta a contribuciones (fase 016). Si se retoma, será independiente del dominio y del proveedor de decisiones, conservará el original, los emojis como grafemas completos, la puntuación, las negaciones y las expresiones ambiguas, sin añadir intenciones ni emociones, y bloqueará en vez de enviar una traducción defectuosa. Punto de partida: `006-plan.md` §3.2, §5.3 y §8.10.
 

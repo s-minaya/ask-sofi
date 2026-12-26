@@ -99,7 +99,6 @@ describe('jevPolicyConfig', () => {
   })
 
   it('con todas las filas rellenas, exporta exactamente esos valores', () => {
-    // Se activa en T027, cuando el plan tenga los valores con su procedencia.
     if (table.pending.length === 0)
       expect(JEV_POLICY_CONFIG).toEqual(configFrom(table.values))
   })

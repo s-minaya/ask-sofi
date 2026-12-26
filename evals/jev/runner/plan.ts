@@ -4,8 +4,8 @@ import type { Fixture } from '../fixtures/types.ts'
 export type Arm = 'english' | 'spanish'
 
 export type PlanConfig = {
-  // 'english' es el inglés de referencia (mide a Jev sin el ruido del
-  // traductor, decisión 7); 'spanish' es el original.
+  // 'english' es el inglés de referencia (decisión 7); 'spanish' es el original,
+  // lo que Jev recibe en producción.
   arms: Arm[]
   repetitions: number
   // 'none': nunca se envía expediente (E2, E3, E6). 'as-is': solo los casos que

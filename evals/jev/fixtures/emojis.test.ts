@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sameEmojis } from './emojis.ts'
 
-// Casos que antes protegían la validación del preparador (decisión 16).
 describe('sameEmojis', () => {
   it.each([
     ['un modificador de tono', '👍🏽'],

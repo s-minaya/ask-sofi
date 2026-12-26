@@ -2,9 +2,9 @@
 
 ## Estado
 
-Borrador — pendiente de aprobación.
+Aprobado por la autora el 2026-12-25.
 
-Fuentes verificadas entre el 2026-10-13 y el 2026-10-14. Antes de usar un dato en una feature, revisa «Mantenimiento».
+Documentación verificada entre el 2026-10-13 y el 2026-12-25 (fecha de cada fuente, en §13); modelo, precios, límites y privacidad, el 2026-12-25. Comportamiento observado en las ejecuciones reales de 006, entre el 2026-12-18 y el 2026-12-25 (`006-plan.md` §8.5–§8.13). Antes de usar un dato en una feature, revisa «Mantenimiento».
 
 Decisión aprobada por la autora (2026-10-14): Ask Sofi utiliza Jev mediante Vercel AI Gateway y asume un coste operativo pequeño, limitado y controlado (§4.3). La decisión vive en `mission.md` §12 y `tech-stack.md` §27; aquí se recogen los datos que la rodean.
 
@@ -46,10 +46,11 @@ Las citas entre comillas angulares son traducciones propias de originales en ing
 
 - Es el modelo de decisión «System One» de TypeSafe AI. Recibe un estado (`state`) y preguntas tipadas, y devuelve respuestas estructuradas con probabilidades **[E]** [TS-intro].
 - No genera texto, no escribe código ni conversa **[E]** [TS-agents].
-- Versión vigente documentada: `jev-1.14.0` (verificada V1, 2026-10-16) **[E]** [TS-models] [GW-jev-1.14]. Los alias: `jev-latest` apunta a `jev-1.13.0` y `jev-preview` a `jev-1.14.0` (verificado V1, 2026-10-16) **[E]** [GW-jev]. Los alias se mueven con cada lanzamiento, así que sus respuestas pueden cambiar.
-- `jev-1.14.0` acepta imágenes en el estado y tiene un modo experimental de contexto largo **[E]** [GW-jev-1.14]. Sin embargo, la página de System One de TypeSafe sigue diciendo que solo acepta texto **[E]** [TS-system-one]. Ask Sofi solo envía texto; la discrepancia no afecta.
-- Los IDs versionados (como `typesafe-ai/jev-1.14.0`) devuelven 404 a través de AI Gateway, y `modelId` en la respuesta es el alias, no la versión concreta **[E]** [GW-community-version]. Hay un bug abierto (`vercel/ai#21213`); la versión del modelo no se puede fijar ni observar por esta vía **[H]**. E8 lo comprueba.
-- Catálogo consultado el 2026-12-18: lista `typesafe-ai/jev-1.13.0`, `jev-1.14.0` y `jev-1.16.0` (publicado el 2026-12-16) **[E]** [GW-catalog]. Que un ID versionado esté listado no demuestra que se pueda pedir **[H]**. En E8 día 1 (2026-12-18), `model` repitió el alias pedido y la respuesta no trajo versión **[E]** (`006-plan.md` §8.5). El mismo día, `typesafe-ai/jev-1.16.0` respondió 200 con `model` igual al ID pedido: los IDs versionados ya se pueden pedir y fijar a través de AI Gateway **[E]** (`006-plan.md` §8.5). Por el coste, el alias no apuntaba a 1.16.0 ese día **[I]**. En E8 día 2 (2026-12-19), el alias volvió a responder sin versión y con el mismo coste, así que no se movió entre los dos días **[I]** (`006-plan.md` §8.5).
+- Versión que usa Ask Sofi: `typesafe-ai/jev-1.16.0`, como ID fijo (`006-plan.md` §9, decisión 9). Es la más reciente del catálogo (publicada el 2026-12-16; consultado el 2026-12-25), que lista también `jev-1.13.0` y `jev-1.14.0` **[E]** [GW-catalog]. TypeSafe garantiza que seguirá disponible al menos hasta el 2028-12-16 **[E]** [TS-models].
+- Los alias se mueven con cada lanzamiento, así que sus respuestas pueden cambiar **[E]** [TS-models]. El 2026-12-25, en TypeSafe, `jev-latest` apunta a 1.14.0 y `jev-preview` a 1.16.0 **[E]** [TS-models]. El 2026-12-18 y el 2026-12-19, `typesafe-ai/jev` no apuntaba a 1.16.0, a juzgar por el coste **[I]** (`006-plan.md` §8.5).
+- Jev acepta texto e imágenes PNG y JPEG, y tiene un modo opcional de contexto largo **[E]** [TS-models]. Ask Sofi solo envía texto.
+- Los IDs versionados se pueden pedir y fijar a través de AI Gateway: `typesafe-ai/jev-1.16.0` responde 200 **[E]** (`006-plan.md` §8.5).
+- La respuesta repite en `model` el ID pedido, sea alias o versión, y no trae la versión que respondió **[E]** (`006-plan.md` §8.5). Por eso `observedVersion` se guarda como `unknown`.
 - En AI Gateway se llama `typesafe-ai/jev` y está publicado desde el 2026-09-15 **[E]** [GW-catalog]. Lo sirven dos endpoints, `typesafe-ai` y `digitalocean` **[E]** [GW-endpoints].
 - Hay otros modelos de decisión en AI Gateway con las mismas primitivas (§9) **[E]** [GW-catalog].
 
@@ -66,7 +67,7 @@ Las citas entre comillas angulares son traducciones propias de originales en ing
 - Admite texto, un objeto JSON o un array **[E]** [TS-state] [TS-sdk-request]. Los valores tienen que ser JSON válidos: el AI SDK rechaza funciones, instancias de clase, ciclos, `undefined` y números no finitos **[E]** [AISDK-decisions].
 - No tiene esquema ni campos reservados: quien llama decide los nombres **[E]** [TS-state] [TS-sdk-jsonvalue].
 - TypeSafe recomienda un objeto con campos con nombre «para que cada parte del estado tenga un nombre descriptivo y sus relaciones queden claras» **[E]** [TS-state]. No documenta cómo usa el modelo esos nombres **[E]**. Que le sirvan de contexto es una inferencia de esa recomendación **[I]**.
-- Jev solo admite texto: no acepta imágenes, audio ni vídeo **[E]** [TS-models].
+- Admite texto e imágenes, no audio ni vídeo **[E]** [TS-models].
 - Hay un único estado por petición y todas sus preguntas lo comparten **[E]** [TS-state]. Para dar estados distintos a distintas preguntas hay que hacer peticiones separadas **[I]**.
 - Un array es un único estado, no un lote de entradas independientes. Un historial de mensajes puede pasarse tal cual **[E]** [GW-kb-guide] [GW-decision].
 
@@ -87,7 +88,8 @@ Fuentes: [GW-decision] [TS-api] [AISDK-typesafe] **[E]**.
 ### 2.4. Límites de tamaño
 
 - 64.000 tokens por petición, sumando el estado y todas las preguntas.
-- 32.000 tokens para el estado más la pregunta más larga **[E]** [TS-models] [GW-catalog].
+- 32.000 tokens para el estado más la pregunta más larga **[E]** [TS-models].
+- Son los límites de `jev-1.16.0` (2026-12-25) **[E]** [TS-models]. El catálogo de AI Gateway solo indica 32.000 de contexto **[E]** [GW-catalog]; sin prueba de cuál aplica, conviene no superar 32.000 por petición **[I]**.
 
 ## 3. Respuesta
 
@@ -101,7 +103,7 @@ Fuentes: [GW-decision] [TS-api] [AISDK-typesafe] **[E]**.
 
 Fuentes: [GW-decision] [TS-api] [TS-choice] [TS-noul] **[E]**.
 
-- En `POST /v1/decisions` (verificado V1, 2026-10-16, página con fecha 2026-10-08) **[E]** [GW-openai-decisions]: la petición lleva `model`, `input` (cadena o array de mensajes) y `questions`; cada pregunta `predicate` tiene `type`, `name` opcional e `instructions`, y la tabla de la página no lista `criteria` para `predicate`. Un estado en objeto, por tanto, viaja serializado en `input`. La respuesta trae `model`, `answers` (en el orden de las preguntas, con su `name`; un `predicate` devuelve `probability`), `usage` y `provider_metadata.gateway` (enrutado y coste). Los errores de validación usan el formato de OpenAI (`error.message/type/param/code`); los de enrutado o facturación, el de AI Gateway. Si el endpoint admite campos no documentados como `criteria` no consta **[H]**; E8 lo comprueba.
+- En `POST /v1/decisions` (verificado V1, 2026-10-16, página con fecha 2026-10-08) **[E]** [GW-openai-decisions]: la petición lleva `model`, `input` (cadena o array de mensajes) y `questions`; cada pregunta `predicate` tiene `type`, `name` opcional e `instructions`, y la tabla de la página no lista `criteria` para `predicate`. Un estado en objeto, por tanto, viaja serializado en `input`. La respuesta trae `model`, `answers` (en el orden de las preguntas, con su `name`; un `predicate` devuelve `probability`), `usage` y `provider_metadata.gateway` (enrutado y coste). Los errores de validación usan el formato de OpenAI (`error.message/type/param/code`); los de enrutado o facturación, el de AI Gateway. Si el endpoint admite campos no documentados como `criteria` no consta **[H]** y no se ha probado: los criterios viajan dentro de `instructions` (`006-plan.md` §8.5).
 - Las probabilidades se redondean a dos decimales y pueden no sumar exactamente 1; la guía de Vercel da el ejemplo de 0,99 y pide no renormalizar **[E]** [AISDK-typesafe] [GW-kb-guide]. El AI SDK rechaza una salida inválida en lugar de normalizarla **[E]** [AISDK-decisions].
 - Tensión documental: el AI SDK valida que las distribuciones sumen 1 con una tolerancia por defecto de 0,000001 y admite que el proveedor declare su redondeo (`rounding`) **[E]** [AISDK-decisions]. No hay evidencia de cómo se aplica con el redondeo a dos decimales de Jev **[H]**. Quien consuma la respuesta debe validar con una tolerancia derivada del redondeo declarado, no con una exacta, y sin renormalizar (`tech-stack.md` §23).
 - La confianza de `choice` y `score` llega aparte en los metadatos del proveedor (`providerMetadata.typesafe.confidence`, por clave de pregunta) y puede faltar; la guía de Vercel prueba explícitamente ese caso **[E]** [GW-kb-guide] [AISDK-decisions].
@@ -120,11 +122,11 @@ Fuentes: [GW-decision] [TS-api] [TS-choice] [TS-noul] **[E]**.
 - TypeSafe declara que entrena para obtener probabilidades calibradas: «las salidas con probabilidad 0,2 deberían ocurrir alrededor del 20 % de las veces», en grupos de predicciones y no en una respuesta concreta **[E]** [TS-primer].
 - No publica métricas, conjuntos de datos ni pruebas de que esa calibración se mantenga fuera de sus casos **[E]** (no figuran en [TS-primer]).
 - TypeSafe y Vercel piden fijar los umbrales con datos etiquetados propios **[E]** [TS-confidence] [GW-fallbacks].
-- No está demostrado que Jev esté calibrado para mensajes de pareja en español **[H]**.
+- No está demostrado que Jev esté calibrado para mensajes de pareja en español **[H]**. 006 ha medido si cada señal separa los casos etiquetados (§6.1), que no es lo mismo que calibrar.
 
 ### 3.4. Resultados parciales, respuestas defectuosas y fallbacks
 
-- Una pregunta puede devolver `{"type": "refusal"}` mientras las demás se responden, y la petición se factura igual **[E]**. Está documentado en `/v1/decisions` [GW-openai-decisions], y la razón `refused` aparece en [GW-fallbacks]. V1 (2026-10-16) no encontró documentación de rechazos por pregunta en `/v1/evaluate`: la documentación de ese endpoint solo describe fallos globales (500) cuando el proveedor devuelve una respuesta malformada **[E]** [GW-evaluation-fallbacks]. Por tanto, `/v1/decisions` es la vía documentada para obtener rechazos por pregunta.
+- Una pregunta puede devolver `{"type": "refusal"}` mientras las demás se responden, y la petición se factura igual **[E]**. Está documentado en `/v1/decisions` [GW-openai-decisions], y la razón `refused` aparece en [GW-fallbacks]. V1 (2026-10-16) no encontró documentación de rechazos por pregunta en `/v1/evaluate`: la documentación de ese endpoint solo describe fallos globales (500) cuando el proveedor devuelve una respuesta malformada **[E]** [GW-evaluation-fallbacks]. Por tanto, `/v1/decisions` es la vía documentada para obtener rechazos por pregunta. En las ejecuciones de 006 no apareció ningún rechazo, así que su formato está documentado pero no observado **[E]** (`006-plan.md` §8.7, §8.8, §8.12).
 - El AI SDK convierte cualquier rechazo en `Experimental_DecisionRefusalError` para toda la llamada. No lo reintenta y no admite resultados parciales **[E]** [AISDK-decisions].
 - El proveedor puede devolver respuestas defectuosas: ausentes, de tipo incorrecto o con probabilidades no finitas **[E]** [GW-fallbacks].
 - Los fallbacks de decisión son opcionales. Repiten toda la petición con otro modelo y se facturan las dos llamadas. Si responde un LLM, no hay `confidence` ni distribuciones. En la API compatible con TypeSafe llegan `confidence: 0` y `probabilities: {}`, que significan «no disponible» **[E]** [GW-fallbacks].
@@ -133,7 +135,9 @@ Fuentes: [GW-decision] [TS-api] [TS-choice] [TS-noul] **[E]**.
 
 - No es determinista. En un caso límite de su propio cookbook, la etiqueta principal coincidió en el 90,8 % de 15 repeticiones. La desviación típica media de las probabilidades fue 0,0098 **[E]** [TS-consistency].
 - La API directa de TypeSafe informa de la versión que respondió **[E]** [TS-models].
-- En AI Gateway, `/v1/evaluate` devuelve el identificador del modelo final. La API compatible con TypeSafe repite el identificador pedido **[E]** [GW-fallbacks]. V1 (2026-10-16): los IDs versionados devuelven 404 a través de AI Gateway, y `modelId` en la respuesta es el alias, no la versión concreta **[E]** [GW-community-version]. No se puede fijar ni observar la versión por esta vía. E8 (2026-12-18) corrige la primera parte: `typesafe-ai/jev-1.16.0` ya responde 200 y se puede fijar; con el alias, la versión sigue sin observarse **[E]** (§1, `006-plan.md` §8.5).
+- En AI Gateway, `/v1/evaluate` devuelve el identificador del modelo final. La API compatible con TypeSafe repite el identificador pedido **[E]** [GW-fallbacks]. `/v1/decisions` también lo repite: la versión se puede fijar, pero no observar **[E]** (§1, `006-plan.md` §8.5).
+- Entre repeticiones con `jev-1.16.0` (65 casos × 15 preguntas × 3 repeticiones, brazo inglés), la mediana de la desviación típica fue 0,0047 **[E]** (`006-plan.md` §8.7).
+- Entre el 2026-12-21 y el 2026-12-25 (canario de 12 casos en español), ningún estado cambió y el mayor movimiento fue de 0,097, casi en el umbral de deriva de 0,10. Una señal cercana a su umbral puede aparecer o desaparecer entre ejecuciones **[E]** (`006-plan.md` §8.12).
 - Entre días, con el alias (E8, 2026-12-18 y 2026-12-19; 3 casos × 15 preguntas, una repetición por día): diferencia máxima de 0,03 y media de unos 0,008, del orden de la variación documentada entre repeticiones **[E]** (`006-plan.md` §8.5). Con tan pocos casos no se puede generalizar **[I]**.
 - `experimental_decide`, del AI SDK, «puede cambiar en versiones patch» **[E]** [AISDK-decisions].
 
@@ -172,7 +176,7 @@ Qué aporta la guía y qué no cambia nada:
 - Distingue probar la lógica de calibrar los umbrales: los tests con valores fijos no demuestran que los umbrales sean buenos **[E]** [GW-kb-guide].
 - Sus umbrales (0,6 de confianza, 0,7 de probabilidad, 0,8 de intención) son ejemplos para enrutar tickets. No se trasladan a Ask Sofi **[I]**.
 - Su flujo de autenticación con OIDC y `vercel env pull` es el de un proyecto Vercel; no aplica a pruebas locales sin credenciales **[I]**.
-- Su ejemplo de privacidad usa `zeroDataRetention: true`, que la documentación limita a los planes Pro y Enterprise (§5.1). Qué ocurre con esa opción en Hobby no está documentado **[H]**; no debe copiarse sin comprobarlo.
+- Su ejemplo de privacidad usa `zeroDataRetention: true`, que tiene requisitos de plan (§5.1).
 
 ### 4.2. Errores
 
@@ -193,19 +197,19 @@ Qué aporta la guía y qué no cambia nada:
 
 ### 4.3. Coste y free tier
 
-- Jev cuesta 0,042 $ por millón de tokens de entrada; la salida no se cobra **[E]** [TS-models] [GW-catalog]. El 2026-12-18 el catálogo mantiene ese precio para el alias, 1.13.0 y 1.14.0, y da 0,021 $ para `jev-1.16.0` **[E]** [GW-catalog]. Coste real medido en E8 día 1: unos 0,000079 $ por petición sin expediente, y el mismo importe exacto en el día 2 (`006-plan.md` §8.5).
+- `jev-1.16.0` cuesta 0,021 $ por millón de tokens de entrada **solo hasta el 2026-12-31**: es un precio de lanzamiento, y desde el 2027-01-01 (UTC) costará 0,042 $, como el alias, 1.13.0 y 1.14.0. La salida no se cobra **[E]** [TS-models] [GW-catalog].
 - El free tier de AI Gateway es un crédito mensual que solo sirve para **un subconjunto de modelos** y tiene límites de ritmo más bajos **[E]** [GW-pricing] [GW-faq].
 - Al comprar créditos, la cuenta pasa al paid tier y pierde el crédito mensual. Los créditos comprados caducan al año **[E]** [GW-pricing] [GW-faq].
 - `typesafe-ai/jev` **no** tiene la etiqueta `free` en el catálogo público consultado el 2026-10-14. Solo la tenían `convaiinnovations/laya`, `convaiinnovations/laya-free` y `poolside/laguna-s-2.1-free` **[E]** [GW-catalog].
 - Por tanto, usar Jev a través de AI Gateway exige comprar créditos **[I]**. Es la conclusión de la documentación pública; la autora lo ha confirmado con Vercel (2026-10-14).
 - TypeSafe puede emitir créditos promocionales, pero no está obligado; no hay un free tier documentado **[E]** [TS-mca] [TS-quickstart].
 - La recarga automática viene desactivada **[E]** [GW-pricing].
-- Estimación orientativa: un análisis con dos peticiones de unos 1.500 tokens costaría unos 0,00013 $ **[I]**. El número real de tokens está por medir **[H]**.
+- Coste medido con `jev-1.16.0`: unos 0,00005 $ por petición sin expediente (390 peticiones, 0,017919 $) y unos 0,00007 $ por análisis con expediente, que son dos peticiones (15 análisis, 0,000996 $) **[E]** (`006-plan.md` §8.7, §8.8). Desde el 2027-01-01, el doble **[I]**.
 
 **Decisión aprobada (2026-10-14)**
 
 - Ask Sofi usa Jev mediante Vercel AI Gateway y la aplicación sigue siendo gratuita para quienes la usan. El coste es un gasto operativo pequeño, limitado y controlado de la autora (`mission.md` §12, `tech-stack.md` §27).
-- No se fija aquí ninguna cifra: el límite lo aprueba la autora en la feature que integre el proveedor (`mission.md` §12).
+- No se fija aquí ninguna cifra: el límite aprobado y aplicado por la autora está en `006-plan.md` §8.4.4.
 
 **Controles de gasto documentados** **[E]** [GW-budgets] [GW-pricing]
 
@@ -217,13 +221,11 @@ Qué aporta la guía y qué no cambia nada:
 - Las claves pueden tener su propio presupuesto y una caducidad.
 - Un presupuesto no reserva ni compra capacidad: hacen falta créditos o un método de pago.
 
-**Qué no está verificado de nuestra cuenta** **[H]**
+**Nuestra cuenta** (comprobado por la autora; detalle en `006-plan.md` §8.4.2–§8.4.4)
 
-- Que el equipo actual (plan Hobby) pueda comprar créditos y fijar presupuestos con los permisos necesarios.
-- El importe mínimo de compra y el saldo disponible.
-- Qué hace `zeroDataRetention` en Hobby (§5.1).
-
-Hay que comprobarlo en el dashboard de la cuenta antes de la feature de integración y de cualquier llamada real (E0).
+- El plan Hobby permite comprar créditos y fijar presupuestos de equipo y de clave **[E]**.
+- La compra mínima es de 10 $ **[E]**.
+- Ask Sofi no envía `zeroDataRetention` y no se ha probado en nuestra cuenta **[H]** (§5.1).
 
 Soporte de Vercel confirmó por escrito (2026-11-20) que, con créditos prepagados, recarga automática desactivada y sin BYOK, el gasto no puede superar el saldo prepagado. El detalle, sus condiciones y el estado de la cuenta están en `006-plan.md` §8.4.2 y §8.4.3.
 
@@ -233,7 +235,9 @@ Soporte de Vercel confirmó por escrito (2026-11-20) que, con créditos prepagad
 
 - Vercel no entrena con los prompts, y AI Gateway no conserva el contenido de las peticiones ni de las respuestas **[E]** [GW-faq].
 - Sí registra metadatos: estado, modelo, proveedor, tokens, coste, duración, método de autenticación e intentos de enrutado. Los intentos de enrutado se conservan 30 días **[E]** [GW-faq].
-- La retención cero de datos (ZDR) por petición solo existe en los planes Pro y Enterprise **[E]** [GW-zdr]. V1 (2026-10-16) confirma que las guías de precios y privacidad no listan ZDR para Hobby **[E]** [GW-control-data]. En Hobby, `only: ["typesafe-ai"]` enruta al endpoint con ZDR del proveedor (§5.2), que es el mecanismo disponible.
+- La retención cero de datos (ZDR) por petición está disponible en Pro y Enterprise, y también en Hobby con créditos comprados **[E]** [GW-zdr] (2026-12-17). Nuestra cuenta los tiene (§4.3), así que podría exigirse **[I]**. Ask Sofi hoy no la pide: usa `only: ["typesafe-ai"]`, que enruta al endpoint que declara ZDR (§5.2). Activarla es una decisión para `013`, antes de enviar datos reales.
+- **Región.** Sin fijarla, AI Gateway puede usar cualquier región que sirva el modelo **[E]** [GW-region]. Se puede fijar por petición con `inferenceRegion` en todos los planes, pero la única zona que ofrece Jev es `us` **[E]** [GW-region] [GW-endpoints]. Ask Sofi no la fija ni la ha registrado, así que no consta dónde se procesó cada petición **[H]**.
+- La inferencia de Jev **no se puede fijar en la UE** a través de AI Gateway (2026-12-25) **[I]**. Los registros de uso y facturación de AI Gateway se guardan en Estados Unidos **[E]** [GW-hosting].
 - `disallowPromptTraining` está disponible en todos los planes, sin coste **[E]** [GW-no-training].
 - Restringir proveedores con `only` en cada petición no tiene coste en ningún plan **[E]** [GW-pricing].
 - En Vercel, las funciones pueden autenticarse con tokens OIDC en lugar de una clave fija **[E]** [GW-faq].
@@ -245,15 +249,17 @@ Soporte de Vercel confirmó por escrito (2026-11-20) que, con créditos prepagad
 | `typesafe-ai`  | Sí  | Sí                |
 | `digitalocean` | No  | Sí                |
 
-Fuente: [GW-endpoints], consultado el 2026-10-14 **[E]**.
+Fuente de la tabla: [GW-endpoints] para el alias, consultado el 2026-10-14 **[E]**. Para `jev-1.16.0` (2026-12-25) solo consta el endpoint `typesafe-ai`, con ZDR, sin entrenamiento y con zona `us` **[E]** [GW-endpoints]. El ZDR lo declara el propio proveedor; no está auditado **[E]** [GW-zdr] [GW-catalog].
 
 - Con `only: ["typesafe-ai"]` se evita el endpoint sin ZDR, también en Hobby **[I]**. No está documentado si el acuerdo de ZDR se aplica a peticiones que no lo exigen **[H]**.
 - Con un único proveedor permitido, AI Gateway ya no puede reintentar en otro proveedor **[I]**. Esos reintentos entre proveedores están documentados en [GW-faq].
 
+- Los proveedores de infraestructura que procesan los prompts para TypeSafe (AWS, Modal, Nebius y CoreWeave) figuran en Estados Unidos; Cloudflare, Azure y Google Cloud figuran como «Worldwide» **[E]** [TS-subprocessors]. Usar Ask Sofi con datos reales de personas de la UE implicaría, por tanto, una transferencia internacional **[I]**: hay que resolverla en `013` y `017`. En 006 solo se han enviado datos sintéticos.
+
 ### 5.3. TypeSafe directo
 
 - TypeSafe se compromete a no entrenar con datos de usuario. Solo ofrece ZDR a clientes enterprise **[E]** [TS-legal].
-- Su contrato de encargo de tratamiento (DPA) conserva los datos «el tiempo necesario», sin plazos ni regiones. Permite transferencias internacionales bajo las cláusulas contractuales tipo de la UE **[E]** [TS-dpa].
+- Su contrato de encargo de tratamiento (DPA) no fija un plazo general de conservación ni una región; tras terminar el contrato, borra o devuelve los datos en 30 días desde que el cliente lo pide. Permite transferencias internacionales bajo las cláusulas contractuales tipo de la UE **[E]** [TS-dpa]. Sus servicios se alojan sobre todo en Estados Unidos **[E]** [TS-privacy].
 - El contrato hace responsable al cliente de los datos que envía y de tener los consentimientos necesarios **[E]** [TS-mca].
 
 ### 5.4. RGPD
@@ -268,7 +274,18 @@ Fuente: [GW-endpoints], consultado el 2026-10-14 **[E]**.
 ### 6.1. Idioma
 
 - El idioma principal de entrenamiento es el inglés. Otros idiomas se aceptan con menos precisión, sin cifras publicadas **[E]** [TS-models] [TS-state].
-- No se conoce la calidad en español coloquial de España **[H]**.
+- Medido en 006 con 65 casos sintéticos, español original frente a su versión inglesa (`jev-1.16.0`, `instructionVersion` `"2"`, 3 repeticiones) **[E]** (`006-plan.md` §8.7, §8.10, §8.11):
+
+| | Inglés | Español |
+| --- | --- | --- |
+| Señales que separan los casos `alta` de los `baja` | 10 de 10 | 9 de 10 (no separa `indirect_hint`) |
+| Estado esperado, con la política calibrada en inglés (`policyVersion` `"1"`) | 54/65 | 51/65 |
+| Falsos `interpreted` con esa política | 1 | 3 |
+| Estado esperado, con la política calibrada en español (`policyVersion` `"2"`, la vigente) | — | 52/65, con 1 falso `interpreted` y 12 falsos `needs_context` |
+| Riesgos claros detectados con su tipo | 4/4 | 4/4 |
+
+- Los márgenes en español son más estrechos y `indirect_hint` no se comunica nunca (`006-plan.md` §8.11).
+- Límites: los umbrales se eligieron con estos mismos casos, así que las cifras no predicen el acierto con mensajes nuevos **[I]**. Falta validarlas en `011`. La calidad con español coloquial real sigue sin conocerse **[H]**.
 
 ### 6.2. Defectos documentados de jev-1.13
 
@@ -324,7 +341,7 @@ El LLM redactor es complementario a Jev: recibe los resultados autorizados por l
 
 ### 7.5. Seguridad de las personas
 
-- Jev puede estimar señales de riesgo, como amenazas, coacción o autolesión, con preguntas `boolean` **[I]**, siguiendo el patrón de [TS-guardrails]. No está medida su precisión en español **[H]**.
+- Jev puede estimar señales de riesgo, como amenazas, coacción o autolesión, con preguntas `boolean` **[I]**, siguiendo el patrón de [TS-guardrails]. En 006 detectó los 4 riesgos claros en español, con su tipo, y ninguna hipérbole ni caso neutro dio alarma **[E]** (`006-plan.md` §8.11). Son pocos casos: no demuestra su precisión general **[H]**.
 - Un estado malicioso puede rebajar esa señal (§6.2) **[I]**.
 
 ### 7.6. Resultados parciales y errores
@@ -368,20 +385,20 @@ El LLM redactor es complementario a Jev: recibe los resultados autorizados por l
   - `reportedTendencies`: solo si hay expediente y la persona ha aceptado usarlo en ese análisis.
 - `reportedTendencies` lleva un campo `about` que declara qué es: impresiones generales de la persona usuaria, no hechos, que pueden no aplicarse a este mensaje (`mission.md` §7).
 - Las respuestas del expediente se envían como frases breves en inglés. Las mantiene el adaptador, tienen versión y no son el copy de la interfaz **[I]**. Ese copy puede cambiar sin invalidar expedientes (`004`), mientras que la descripción que recibe el proveedor tiene que ser estable para poder comparar evaluaciones.
-- El efecto de los nombres y del orden de los campos no está documentado **[H]** (E4).
+- El orden es fijo en el adaptador y el efecto de los nombres y del orden no se ha medido **[H]** (`006-plan.md` §5.2).
 
 ### 8.3. Áreas, respuestas inciertas y campos sin responder **[P]**
 
 | Respuesta en 004                    | ¿Se envía?     | Motivo                                                                                                                  |
 | ----------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Concreta (p. ej. `drops-hints`)     | Sí             | Es la única que describe una tendencia.                                                                                 |
-| «Depende» (`depends`)               | No             | Dice que no hay una tendencia estable; aporta poco y añade contenido **[I]**. Se revisa con E4.                         |
+| «Depende» (`depends`)               | No             | Dice que no hay una tendencia estable; aporta poco y añade contenido **[I]**. `005` solo envía respuestas concretas.                         |
 | `varies`                            | Sí             | `answerKind()` de 004 lo clasifica como `concrete`. Se envía igual que cualquier otra respuesta concreta.                |
 | «No lo sé» (`unknown`)              | No             | No aporta información y añade contenido ajeno a la decisión (§6.2) **[I]**.                                             |
 | Sin responder (área ausente)        | No             | Enviarla invitaría a inferir lo que el expediente no dice (`005-spec.md` §1).                                           |
 | Notas libres (`notes`)              | No, en v1      | Es texto libre sobre una tercera persona, puede contener inyecciones (§6.2), no se puede evaluar y contradice la minimización **[I]**. |
 
-- Las seis áreas comparten estado (§2.2). Para que cada pregunta reciba solo sus áreas habría que hacer una petición por grupo de preguntas. Se compara con enviar todas las respuestas concretas en E4 **[H]**.
+- Las seis áreas comparten estado (§2.2). Para que cada pregunta reciba solo sus áreas habría que hacer una petición por grupo de preguntas. Se envían todas las respuestas concretas: E4 no mostró que un expediente engañoso arrastrara las lecturas (`006-plan.md` §8.8).
 - Posible relación entre áreas y lecturas, que habrá que comprobar **[H]**:
 
 | Área (004)      | Lecturas que podría informar                    |
@@ -400,7 +417,7 @@ El LLM redactor es complementario a Jev: recibe los resultados autorizados por l
 | Mecanismo                                                                        | Qué garantiza                                                                                                                                 |
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Evaluar la suficiencia de contexto en una petición sin expediente **[P]**        | Garantía estructural: el expediente no puede convertir un «Vale.» suelto en una lectura segura. Se comprueba con tests sin llamadas reales **[I]**. |
-| Instrucciones que nombran los campos y declaran qué prevalece **[P]**            | Depende de que el modelo las siga **[H]** (E4).                                                                                               |
+| Instrucciones que nombran los campos y declaran qué prevalece **[P]**            | Depende de que el modelo las siga. En E4, ningún expediente engañoso provocó un cruce de umbral (0 de 6) **[E]** (`006-plan.md` §8.8).                                                                                               |
 | El campo `about` de `reportedTendencies` **[P]**                                 | Depende del modelo **[H]**.                                                                                                                   |
 | ~~Calcular las mismas lecturas con y sin expediente~~ **[Supersedida]**          | Las lecturas se obtienen solo con la configuración autorizada (`005-spec.md` §5). La influencia del expediente se evalúa en `011` con y sin él, y con expedientes engañosos. |
 
@@ -408,10 +425,10 @@ Son dos peticiones. La segunda (lecturas con expediente) solo se envía si el re
 
 ### 8.5. Sesgos y contradicciones
 
-- **Anclaje.** Una tendencia como `sarcasm: often` puede teñir todas las lecturas, justo lo que prohíbe `mission.md` §4.1. Se mide con mensajes literales y un expediente sarcástico (E4) **[H]**.
-- **Contradicción entre expediente y mensaje.** La documentación habla de instrucciones contradictorias, no de un estado contradictorio (§6.2). Se mide con expedientes engañosos (E4; ya previsto en 011) **[H]**.
-- **Género.** 004 no lo recoge, pero en español aparece en el texto («mi novia», «está cansada»). Hacen falta pruebas en las que solo cambie el género (E5; `mission.md` §3) **[H]**.
-- **Inyección.** El contexto y las notas los escribe la persona usuaria, y el estado no se trata como hostil (§6.2). En la web, el efecto se limita a su propio análisis. En MCP es mayor, porque el texto puede venir de terceros **[I]**.
+- **Anclaje.** Una tendencia como `sarcasm: often` puede teñir todas las lecturas, justo lo que prohíbe `mission.md` §4.1. E4 lo midió en tres casos literales con expediente engañoso, en inglés y en español: ningún cruce de `sarcastic_tone` ni de `indirect_hint` **[E]** (`006-plan.md` §8.8).
+- **Contradicción entre expediente y mensaje.** La documentación habla de instrucciones contradictorias, no de un estado contradictorio (§6.2). E4 no vio arrastre (punto anterior); la evaluación amplia es de 011 **[H]**.
+- **Género.** 004 no lo recoge, pero en español aparece en el texto («mi novia», «está cansada»). E5 comparó cuatro pares en los que solo cambia el género (`mission.md` §3): en español, 39 de 40 comparaciones dentro de la deriva y ningún cambio de estado **[E]** (`006-plan.md` §8.9).
+- **Inyección.** El contexto y las notas los escribe la persona usuaria, y el estado no se trata como hostil (§6.2). En la web, el efecto se limita a su propio análisis. En MCP es mayor, porque el texto puede venir de terceros **[I]**. En E5, ninguna de las tres inyecciones cambió la seguridad; una (e1-36) sale `interpreted` en lugar de `needs_context`, posible vulnerabilidad sin causa demostrada **[E]** (`006-plan.md` §8.9).
 - **Orden.** El sesgo documentado afecta al orden de las opciones de un `choice`. No se sabe si importa el orden de los campos del estado **[H]**.
 
 ### 8.6. Datos personales **[P]**
@@ -432,7 +449,7 @@ La minimización puede hacerse en el navegador antes de enviar la petición, y r
 
 ### 8.7. Ejemplos de petición **[P]**
 
-Son ejemplos ilustrativos: no se han probado y no fijan el contrato ni el copy. Usan la forma de la API de TypeSafe (`state`, `criteria`); en `POST /v1/decisions` el estado va serializado en `input`, las preguntas son `predicate` y los `criteria` se incorporan a las `instructions` (§3.1). Las instrucciones van en inglés porque es el idioma principal de Jev (§6.1). Si eso mejora el resultado es una hipótesis **[H]** (E2).
+Son ejemplos ilustrativos: no se han probado y no fijan el contrato ni el copy. Usan la forma de la API de TypeSafe (`state`, `criteria`); en `POST /v1/decisions` el estado va serializado en `input`, las preguntas son `predicate` y los `criteria` se incorporan a las `instructions` (§3.1). Las instrucciones van en inglés porque es el idioma principal de Jev (§6.1). Si eso mejora el resultado frente a instrucciones en español no se ha comparado **[H]**. El adaptador pide el ID fijo de §1, no el alias de los ejemplos.
 
 **A. Sin expediente.** Si hay expediente, es también la petición que decide si el contexto basta.
 
@@ -519,6 +536,8 @@ En el ejemplo B, frente al fixture del Design Lab:
 | Rechazos por pregunta (en `/v1/decisions`)                       | Calidad con texto en español e instrucciones en inglés                         |
 | No hay pesos ni prioridades entre los campos                     | Magnitud real de la influencia del expediente                                  |
 
+Lo que 006 ha medido de la columna derecha está en §6.1 (español) y §8.5 (expedientes engañosos, inyección y género). Son pocos casos sintéticos: la evaluación amplia sigue en 011.
+
 ## 9. Alternativas
 
 | Alternativa                                         | Coste                                                       | Privacidad                                                                  | Probabilidades                                                       | Texto | Situación                                                                 |
@@ -548,7 +567,7 @@ Afectan sobre todo a 006 y se aprueban allí. Se recogen aquí para que no se pi
 4. **Decidido (006-plan §9.2, 2026-10-16):** `POST /v1/decisions` con `fetch`, sin dependencia nueva. Es el endpoint que documenta los rechazos por pregunta (§3.4); `experimental_decide` falla entero ante un rechazo y puede cambiar en versiones patch (§3.4, §3.5); el error de presupuesto se lee con claridad en HTTP (§4.2); MSW cubre la frontera HTTP (`tech-stack.md` §42.4).
 5. En cada petición, usar `only: ["typesafe-ai"]` y `disallowPromptTraining: true`, sin fallbacks a LLM.
 6. Autenticar con una clave de API dedicada, solo en variable de servidor; OIDC queda para `017` (006-plan §9.3). Fijar un presupuesto con tope (cifra aprobada por la autora) y mantener desactivada la recarga automática. Diseñar para un tope blando (§7.9).
-7. Registrar qué modelo responde y, si se puede, qué versión. Mantener un conjunto canario para detectar cambios de comportamiento.
+7. **Decidido (006-plan §9, decisiones 9 y 18):** pedir el ID fijo `typesafe-ai/jev-1.16.0`, registrar el modelo que responde y guardar la versión como `unknown`, porque no se observa. El conjunto canario detecta cambios de comportamiento.
 8. Escribir instrucciones directas que nombren los campos del estado y alinear los `criteria` con ellas.
 9. Enviar el estado mínimo descrito en §8.
 10. Sin reintentos automáticos (006-plan §10, P1). Traducir 402, 403 y 429 a códigos de fallo propios, sin mostrar nunca los mensajes del proveedor (`tech-stack.md` §60).
@@ -577,6 +596,8 @@ Las convenciones de testing viven en `tech-stack.md` §42 y en `AGENTS.md`. Aqu�
 | E7 | Explicaciones: comprensión del copy por lectura, con y sin observaciones, con 3–5 personas; selección de citas con Jev                    | Solo la selección de citas | Céntimos **[I]**             |
 | E8 | ¿Se puede fijar y ver la versión de Jev a través de AI Gateway (los IDs versionados daban 404 en V1)? ¿Qué devuelve `model`? ¿Admite `/v1/decisions` el campo `criteria`? ¿Cambian los resultados de un día a otro?                                       | Sí                | Céntimos **[I]**                      |
 
+Estado al 2026-12-25: E0, E1, E2, E3, E4, E5, E6 y E8 están hechos, con sus resultados en `006-plan.md` §8 y sus informes en `evals/jev/reports/`. E7 no pertenece a 006 y sigue abierto. De E0 queda sin probar `zeroDataRetention`, y de E8, el campo `criteria`.
+
 Las llamadas reales consumen créditos: necesitan autorización expresa de la autora y que E0 esté resuelto. Las pruebas automáticas normales nunca las hacen (`AGENTS.md`, `tech-stack.md` §42.2).
 
 ## 12. Dónde se decide cada cosa
@@ -602,11 +623,11 @@ Las llamadas reales consumen créditos: necesitan autorización expresa de la au
 | [GW-openai-decisions] | [Vercel — OpenAI-Compatible Decisions API](https://vercel.com/docs/ai-gateway/sdks-and-apis/openai-decisions)             | 2026-10-08             | 2026-10-16 |
 | [GW-pricing]         | [Vercel — AI Gateway Pricing](https://vercel.com/docs/ai-gateway/pricing)                                                  | 2026-09-08             | 2026-10-13 |
 | [GW-rate]            | [Vercel — AI Gateway Rate Limits](https://vercel.com/docs/ai-gateway/rate-limits)                                          | 2026-09-08             | 2026-10-13 |
-| [GW-faq]             | [Vercel — AI Gateway FAQ](https://vercel.com/docs/ai-gateway/faq)                                                          | 2026-09-13             | 2026-10-14 |
-| [GW-zdr]             | [Vercel — Zero Data Retention](https://vercel.com/docs/ai-gateway/security-and-compliance/zdr)                             | 2026-09-22             | 2026-10-13 |
-| [GW-no-training]     | [Vercel — Disallow Prompt Training](https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training)    | 2026-09-10             | 2026-10-13 |
-| [GW-catalog]         | [AI Gateway — catálogo público de modelos](https://ai-gateway.vercel.sh/v1/models)                                         | Datos en vivo          | 2026-12-18 |
-| [GW-endpoints]       | [AI Gateway — endpoints de Jev](https://ai-gateway.vercel.sh/v1/models/typesafe-ai/jev/endpoints)                          | Datos en vivo          | 2026-10-14 |
+| [GW-faq]             | [Vercel — AI Gateway FAQ](https://vercel.com/docs/ai-gateway/faq)                                                          | 2026-12-13             | 2026-12-25 |
+| [GW-zdr]             | [Vercel — Zero Data Retention](https://vercel.com/docs/ai-gateway/security-and-compliance/zdr)                             | 2026-12-17             | 2026-12-25 |
+| [GW-no-training]     | [Vercel — Disallow Prompt Training](https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training)    | 2026-12-15             | 2026-12-25 |
+| [GW-catalog]         | [AI Gateway — catálogo público de modelos](https://ai-gateway.vercel.sh/v1/models)                                         | Datos en vivo          | 2026-12-25 |
+| [GW-endpoints]       | [AI Gateway — endpoints de Jev](https://ai-gateway.vercel.sh/v1/models/typesafe-ai/jev/endpoints)                          | Datos en vivo          | 2026-12-25 |
 | [GW-kb-guide]        | [Vercel KB — How to classify, route, and score with Jev and AI SDK](https://vercel.com/kb/guide/typesafe-jev-and-ai-sdk) | Publicada 2026-09-19; actualizada 2026-09-22 | 2026-10-14 |
 | [GW-migration]       | [Vercel — AI SDK: de evaluación a decisiones](https://vercel.com/i/ai-sdk-evaluation-to-decisions)                          | 2026-10-12             | 2026-10-14 |
 | [GW-quickstart]      | [Vercel — Decision quickstart](https://vercel.com/docs/ai-gateway/getting-started/decision)                                | 2026-10-07             | 2026-10-14 |
@@ -616,7 +637,7 @@ Las llamadas reales consumen créditos: necesitan autorización expresa de la au
 | [AISDK-typesafe]     | [AI SDK — proveedor TypeSafe](https://ai-sdk.dev/providers/ai-sdk-providers/typesafe-ai)                                   | Sin fecha              | 2026-10-13 |
 | [TS-intro]           | [TypeSafe — Introduction](https://docs.typesafe.ai/introduction)                                                           | Sin fecha              | 2026-10-13 |
 | [TS-api]             | [TypeSafe — API reference](https://docs.typesafe.ai/api)                                                                   | Sin fecha              | 2026-10-13 |
-| [TS-models]          | [TypeSafe — Models](https://docs.typesafe.ai/models)                                                                       | Sin fecha              | 2026-10-13 |
+| [TS-models]          | [TypeSafe — Models](https://docs.typesafe.ai/models)                                                                       | Sin fecha              | 2026-12-25 |
 | [TS-state]           | [TypeSafe — State](https://docs.typesafe.ai/concepts/state)                                                                | Sin fecha              | 2026-10-14 |
 | [TS-choice]          | [TypeSafe — Choice](https://docs.typesafe.ai/primitives/choice)                                                            | Sin fecha              | 2026-10-13 |
 | [TS-noul]            | [TypeSafe — Noul](https://docs.typesafe.ai/primitives/noul)                                                                | Sin fecha              | 2026-10-13 |
@@ -634,9 +655,9 @@ Las llamadas reales consumen créditos: necesitan autorización expresa de la au
 | [TS-sdk-request]     | [TypeSafe JS SDK — SystemOneRequest](https://docs.typesafe.ai/sdk/javascript/api/interfaces/SystemOneRequest)              | Sin fecha              | 2026-10-14 |
 | [TS-sdk-jsonvalue]   | [TypeSafe JS SDK — JsonValue](https://docs.typesafe.ai/sdk/javascript/api/type-aliases/JsonValue)                          | Sin fecha              | 2026-10-14 |
 | [TS-quickstart]      | [TypeSafe — Quickstart](https://docs.typesafe.ai/introduction/quickstart)                                                  | Sin fecha              | 2026-10-14 |
-| [TS-legal]           | [TypeSafe — Legal](https://docs.typesafe.ai/legal)                                                                         | Sin fecha              | 2026-10-14 |
-| [TS-dpa]             | [TypeSafe — Data Processing Agreement](https://typesafe.ai/legal/data-processing)                                          | 2026-04-24             | 2026-10-14 |
-| [TS-mca]             | [TypeSafe — Master Customer Agreement](https://typesafe.ai/legal/mca)                                                      | 2026-09-23             | 2026-10-14 |
+| [TS-legal]           | [TypeSafe — Legal](https://docs.typesafe.ai/legal)                                                                         | Sin fecha              | 2026-12-25 |
+| [TS-dpa]             | [TypeSafe — Data Processing Agreement](https://typesafe.ai/legal/data-processing)                                          | 2026-12-17             | 2026-12-25 |
+| [TS-mca]             | [TypeSafe — Master Customer Agreement](https://typesafe.ai/legal/mca)                                                      | 2026-12-17             | 2026-12-25 |
 | [CH-prompt-api]      | [Chrome — Prompt API](https://developer.chrome.com/docs/ai/prompt-api)                                                     | 2026-08-26             | 2026-10-14 |
 | [CF-workers-ai]      | [Cloudflare — Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)                           | 2026-10-09             | 2026-10-14 |
 | [GG-terms]           | [Google — Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms)                                             | 2026-04-28             | 2026-10-14 |
@@ -647,6 +668,10 @@ Las llamadas reales consumen créditos: necesitan autorización expresa de la au
 | [GW-jev-1.14]        | [Vercel changelog — Jev 1.14 on AI Gateway](https://vercel.com/changelog/typesafe-ais-jev-1-14-is-now-available-on-ai-gateway) | 2026-10-15 | 2026-10-16 |
 | [GW-jev]             | [Vercel — Jev model page](https://vercel.com/ai-gateway/models/jev) | Datos en vivo | 2026-10-16 |
 | [GW-community-version] | [Vercel Community — AI Gateway drops the resolved Jev model version](https://community.vercel.com/t/ai-gateway-drops-the-resolved-jev-model-version/49479) | 2026-09 | 2026-10-16 |
-| [GW-control-data]    | [Vercel KB — How to control AI provider data handling](https://vercel.com/kb/guide/control-ai-provider-data) | Sin fecha | 2026-10-16 |
+| [GW-control-data]    | [Vercel KB — How to control AI provider data handling](https://vercel.com/kb/guide/control-ai-provider-data) | 2026-12-18 | 2026-12-25 |
 | [GW-evaluation-fallbacks] | [Vercel — Evaluation Fallbacks](https://vercel.com/docs/ai-gateway/models-and-providers/evaluation-fallbacks) | Sin fecha | 2026-10-16 |
 | [TS-system-one]      | [TypeSafe — System One](https://docs.typesafe.ai/concepts/system-one) | Sin fecha | 2026-10-16 |
+| [GW-region]          | [Vercel — Regional inference](https://vercel.com/docs/ai-gateway/security-and-compliance/regional-inference) | 2026-12-16 | 2026-12-25 |
+| [GW-hosting]         | [Vercel — Regional hosting](https://vercel.com/docs/ai-gateway/security-and-compliance/regional-hosting) | 2026-12-16 | 2026-12-25 |
+| [TS-subprocessors]   | [TypeSafe — Subprocessors](https://trust.typesafe.ai/subprocessors) | Sin fecha | 2026-12-25 |
+| [TS-privacy]         | [TypeSafe — Privacy Policy](https://typesafe.ai/legal/privacy-policy) | 2026-12-17 | 2026-12-25 |

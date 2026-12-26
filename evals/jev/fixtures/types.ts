@@ -57,7 +57,7 @@ export type Fixture = {
   context?: string
   // Solo respuestas concretas: ya minimizado, como llegaría a Jev (E4).
   profile?: ProfileAnswers
-  // Inglés de referencia para medir a Jev sin el ruido del traductor (decisión 7).
+  // Inglés de referencia para comparar con el español original (decisión 7).
   // Aprobado por la autora.
   english: { message: string; context?: string }
   design: Design[]

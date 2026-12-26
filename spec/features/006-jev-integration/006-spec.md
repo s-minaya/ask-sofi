@@ -2,13 +2,13 @@
 
 ## Status
 
-Approved — 2026-10-20. Cambio de alcance (sin traducción, decisión 2 de esta spec) aprobado por la autora el 2026-12-21.
+Complete — 2026-12-26, con una excepción declarada en «Preparación» (orden de la verificación de privacidad). Verificación en `006-plan.md` §8.14.
 
 ## Objective
 
 Conectar el núcleo de `005` con Jev, a través de Vercel AI Gateway, detrás de un adaptador sustituible. Obtener, con experimentos autorizados, los primeros valores provisionales de la política.
 
-Desde el 2026-12-21 (decisión 2), el mensaje y el contexto llegan a Jev en su idioma original. La traducción al inglés queda como mejora futura abierta a contribuciones.
+El mensaje y el contexto llegan a Jev en su idioma original (decisión 2). La traducción al inglés queda como mejora futura abierta a contribuciones.
 
 Fuentes que no se repiten aquí: alcance y flujo conceptual en `roadmap.md` §9; capacidades, límites, costes, privacidad y experimentos de Jev en `jev.md`; política de coste en `mission.md` §12 y `tech-stack.md` §27 y §69; secretos y registros en `tech-stack.md` §61 y §62.
 
@@ -65,7 +65,7 @@ Fuentes que no se repiten aquí: alcance y flujo conceptual en `roadmap.md` §9;
 - Se aplican los experimentos de `jev.md` §11 que corresponden a esta feature: E1 (escenarios, sin llamadas), E2, E3, E4, E5, E6 y E8.
 - Las etiquetas de E1 las aprueba la autora antes de ejecutar nada y sin ver respuestas de Jev. Pueden proponerse con asistencia, pero cada caso conserva su procedencia y los informes la citan (`006-plan.md` §5.2).
 - Cada experimento deja un informe reproducible con fecha, versión observada del modelo, versión de las instrucciones y configuración.
-- Comparar entradas en español, en inglés o en ambos informa a la autora. Desde la decisión 2 se envía el idioma original, y los valores de `PolicyConfig` se recalibran con el brazo español (decidido por la autora el 2026-12-21; el detalle, en el plan).
+- Comparar entradas en español, en inglés o en ambos informa a la autora. Los valores de `PolicyConfig` se calibran con el brazo español, el idioma que se envía (`006-plan.md`, decisión 17).
 - A partir de E2, E3 y E6 se proponen valores provisionales de `PolicyConfig` con su procedencia (experimento, fecha y modelo observado) y un nuevo `policyVersion`. Se registran en el plan (`jev.md` §12). No se fija ningún valor sin base experimental.
 - Un conjunto canario de entradas sintéticas permite detectar cambios de comportamiento cuando cambian el modelo pedido o las instrucciones. Se ejecuta de forma explícita.
 - Los hallazgos sobre señales mal definidas, redundantes o ausentes se documentan para `011`; esta feature no cambia la taxonomía.
@@ -80,15 +80,15 @@ Fuentes que no se repiten aquí: alcance y flujo conceptual en `roadmap.md` §9;
 
 ### Preparación
 
-- [ ] E0 está resuelto, y el límite de gasto, aprobado y aplicado antes de la primera llamada real.
-- [ ] `jev.md` recoge, con fecha, el modelo pedido y la versión observada, los precios, los límites y el formato de rechazos usados.
-- [ ] Las condiciones de privacidad de cada ruta están verificadas y documentadas antes de enviar datos.
+- [x] E0 está resuelto, y el límite de gasto, aprobado y aplicado antes de la primera llamada real.
+- [x] `jev.md` recoge, con fecha, el modelo pedido y la versión observada, los precios, los límites y el formato de rechazos usados.
+- [ ] Las condiciones de privacidad de cada ruta están verificadas y documentadas antes de enviar datos. **Excepción:** están verificadas y documentadas (`jev.md` §5), pero la región y las condiciones de `jev-1.16.0` se comprobaron el 2026-12-25, después de las llamadas. Solo se enviaron datos sintéticos. Aceptada por la autora el 2026-12-26.
 
 ### Idioma de la entrada
 
-- [ ] Mensaje y contexto llegan a Jev idénticos al original, con los emojis compuestos (👍🏽, 🤷‍♀️, secuencias ZWJ) intactos.
-- [ ] Un texto con instrucciones incrustadas se trata como contenido (ejecución explícita con casos sintéticos; resultado documentado).
-- [ ] La limitación del español está documentada con sus cifras en la documentación pública del proyecto.
+- [x] Mensaje y contexto llegan a Jev idénticos al original, con los emojis compuestos (👍🏽, 🤷‍♀️, secuencias ZWJ) intactos.
+- [x] Un texto con instrucciones incrustadas se trata como contenido (ejecución explícita con casos sintéticos; resultado documentado). Una de las tres inyecciones, e1-36, sale `interpreted` en vez de `needs_context`, sin causa demostrada: posible vulnerabilidad para `011` o `013` (`006-plan.md` §8.9).
+- [x] La limitación del español está documentada con sus cifras en la documentación pública del proyecto.
 
 ### Jev
 
@@ -101,13 +101,13 @@ Fuentes que no se repiten aquí: alcance y flujo conceptual en `roadmap.md` §9;
 
 ### Servidor y experimentos
 
-- [ ] `POST /api/interpret` está implementado en esta feature.
+- [x] `POST /api/interpret` está implementado en esta feature. Probado en Node local; la función en Vercel se comprueba antes del primer despliegue (`006-tasks.md`).
 - [x] El servidor vuelve a minimizar el expediente y no registra contenido de la consulta.
-- [ ] Mientras falte la credencial o la `PolicyConfig` con valores experimentales, el servidor falla cerrado sin llamar a proveedores.
+- [x] Mientras falte la credencial o la `PolicyConfig` con valores experimentales, el servidor falla cerrado sin llamar a proveedores.
 - [x] El conjunto E1 existe con las etiquetas aprobadas y su cobertura documentada (`006-plan.md` §8.3).
-- [ ] Los informes de E2–E6 y E8 existen, con fecha, configuración y versión observada.
-- [ ] Los valores provisionales de `PolicyConfig` están en el plan con su procedencia y `policyVersion`.
-- [ ] El conjunto canario existe y su ejecución explícita está documentada.
+- [x] Los informes de E2–E6 y E8 existen, con fecha, configuración y versión observada.
+- [x] Los valores provisionales de `PolicyConfig` están en el plan con su procedencia y `policyVersion`.
+- [x] El conjunto canario existe y su ejecución explícita está documentada.
 - [x] La suite normal de tests no hace llamadas reales.
 
 ## Out of Scope
@@ -122,15 +122,9 @@ Fuentes que no se repiten aquí: alcance y flujo conceptual en `roadmap.md` §9;
 
 **Provisional:** los valores de `PolicyConfig` que proponga esta feature; las instrucciones de cada pregunta.
 
-**Pendiente de evaluar (en esta feature, con autorización):** estructura del estado y selección de áreas del expediente (E4); comportamiento de la suficiencia (E3) y de la seguridad ante hipérboles (E6); robustez ante inyección y cambios de género (E5).
+**Evaluado:** E2–E6 y E8 (`006-plan.md` §8.5–§8.11). La versión de Jev se puede fijar con un ID versionado, pero la respuesta no la trae, así que no se observa.
 
-**Evaluado:** E8 (2026-12-18 y 2026-12-19, `006-plan.md` §8.5). La versión de Jev se puede fijar con un ID versionado, pero la respuesta no la trae, así que no se observa.
-
-**Decididos en el plan (aprobados el 2026-10-16, `006-plan.md` §9):** transporte (`POST /v1/decisions` con `fetch`, sin reintentos automáticos); opciones de enrutado y privacidad de cada petición; presupuesto (0 € autorizados hasta que la autora apruebe una cifra). El 2026-12-19, el modelo: ID fijo `typesafe-ai/jev-1.16.0` (decisión 9).
-
-**Pendiente de decisión de la autora:**
-
-- cifra del límite de gasto de Jev.
+**Decididos en el plan (`006-plan.md` §9):** transporte, opciones de enrutado y privacidad, presupuesto (1 USD), modelo fijo `typesafe-ai/jev-1.16.0` y valores de `PolicyConfig`.
 
 **Decisiones aprobadas en esta spec:**
 

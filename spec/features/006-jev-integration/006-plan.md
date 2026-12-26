@@ -2,9 +2,7 @@
 
 ## Status
 
-Approved — decisiones §9 aprobadas (2026-10-16). V1 ejecutada (2026-10-16). Depende de que se apruebe `006-spec.md` (Draft, actualizada con la decisión 8).
-
-Cambio por la decisión 2 de la spec (sin traducción, aprobada el 2026-12-21): decisiones 16 y 17 (§9), aprobadas por la autora el 2026-12-21. Las secciones de traducción (§3.2, §5.3) se conservan como historia, marcadas como canceladas.
+Implemented — 2026-12-26. Decisiones aprobadas en §9; verificación final en §8.14.
 
 ## Approach
 
@@ -12,19 +10,11 @@ Tres bloques con dependencias distintas:
 
 ```text
 A. Sin red ni gasto
-   revisión documental (V1) → preparación lingüística, adaptador de Jev y servidor con MSW y fakes → guardas
+   revisión documental (V1) → adaptador de Jev y servidor con MSW y fakes → guardas
 B. Puerta de gasto (§4)
    cuenta (E0) → límite aprobado y aplicado → autorización de cada ejecución
 C. Llamadas reales, solo con datos sintéticos (§5)
-   E8 → ejecución base (E2, E3, E6) → E4, E5 → PolicyConfig provisional → L1 → prueba de humo de toda la cadena
-```
-
-Desde el 2026-12-21 (decisión 13, §9), `PolicyConfig` va antes de L1.
-
-Desde el 2026-12-21 (decisiones 16 y 17), no hay L1. El final del bloque C queda así:
-
-```text
-servidor sin traducción (TDD) → PolicyConfig recalibrada con el brazo español → canario → prueba de humo
+   E8 → ejecución base (E2, E3, E6) → E4, E5 → PolicyConfig provisional → canario → prueba de humo de toda la cadena
 ```
 
 El bloque A no depende de B ni de C: la forma de las respuestas sale de la documentación y la confirma E8. Ningún resultado de C cambia el contrato de `005` sin pasar antes por su spec.
@@ -41,7 +31,7 @@ El plan no repite los requisitos de `006-spec.md`: referencia sus apartados y so
 | Entrada, política, errores y metadatos | `interpretMessage`, `analysisPolicy`, `AnalysisOutcome` | `PolicyConfig` provisional (§6); procedencia ampliada (decisión 5) |
 | Proveedor falso | `createFakeDecisionProvider` | Las pruebas del servidor lo usan tal cual |
 | Frontera HTTP en tests | MSW (`src/test/msw.ts`, `onUnhandledRequest: 'error'`) | Handlers de la pasarela, declarados en cada test |
-| Casos de traducción | T01–T08 de `evals/llm-redactor/cases.ts`: sintéticos y vigentes (lo obsoleto del PoC es la parte del redactor) | Se reutilizaban en L1, cancelado por la decisión 16 |
+| Casos de traducción | T01–T08 de `evals/llm-redactor/cases.ts`: sintéticos y vigentes (lo obsoleto del PoC es la parte del redactor) | Solo para L1, no ejecutado (decisión 16) |
 | Variables de entorno | `.gitignore` ya excluye `.env.*` salvo `.env.example` | `.env.example` (`tech-stack.md` §62) |
 
 No se añaden dependencias (decisión 2).
@@ -60,16 +50,18 @@ src/infrastructure/ai/
 ├── fakeDecisionProvider.ts      (005)
 ├── jevDecisionProvider.ts       peticiones a la pasarela; respuestas y fallos al formato de 005
 ├── jevQuestions.ts              preguntas, criterios, frases del expediente y instructionVersion
-└── jevPolicyConfig.ts           PolicyConfig provisional, copia literal de §6; sin valores mientras §6 esté pendiente
+└── jevPolicyConfig.ts           PolicyConfig provisional, copia literal de §6
 
 evals/jev/
 ├── fixtures/                    E1, inglés de referencia y subconjunto canario
 ├── runner/                      ejecución explícita, en seco por defecto
+├── analysis/                    criterios de §5 sobre los informes, sin red
+├── smoke/                       prueba de humo de toda la cadena, en seco por defecto
 └── reports/                     informes con fecha
 ```
 
 - Ningún código del cliente importa `src/server/` ni los adaptadores reales, y solo `api/interpret.ts` lee `process.env` (lo pasa a `composeInterpret`, que no lo lee). Una guarda lo comprueba (§7).
-- La firma exacta de una función en `api/` para un proyecto Vite se verifica en V1. Si no encaja, solo cambia ese fichero.
+- `api/interpret.ts` usa la firma Web Standard de Vercel (§8.1).
 
 ## 3. Diseño
 
@@ -85,13 +77,13 @@ POST /api/interpret
       → añade meta.languagePreparation: 'none' → Response
 ```
 
-- Desde la decisión 16, el mensaje y el contexto llegan a Jev tal como los escribió la persona: no hay decorador ni preparador. Hasta el 2026-12-21, la cadena era `withEnglishPreparation(preparador, jevProvider(policy))`; el código y sus pruebas siguen en el historial de git (decisión 16).
-- `meta.languagePreparation` pasa a ser el valor fijo `'none'`. Así un resultado dice que la entrada no se tradujo (`spec` §4), y quien añada la traducción en el futuro tiene ya el campo.
-- **Falla cerrado.** `composeInterpret` solo devuelve dependencias si están la credencial de AI Gateway y una `PolicyConfig` completa (§6). Si falta cualquiera, el servidor responde `processing_unavailable` con `retryable: false` sin llamar a nadie. Nunca usa el fake ni otro proveedor (decisión 8). La credencial es también la marca de autorización: no se configura en ningún entorno desplegado hasta que `013` y la autora lo permitan. Hasta la decisión 16 también hacía falta un preparador aprobado; sin él, la composición se completa en cuanto existan la credencial y §6, así que la única barrera real es no configurar la credencial.
+- El mensaje y el contexto llegan a Jev tal como los escribió la persona: no hay decorador ni preparador (decisión 16).
+- `meta.languagePreparation` tiene el valor fijo `'none'`. Así un resultado dice que la entrada no se tradujo (`spec` §4), y quien añada la traducción en el futuro tiene ya el campo.
+- **Falla cerrado.** `composeInterpret` solo devuelve dependencias si están la credencial de AI Gateway y una `PolicyConfig` completa (§6). Si falta cualquiera, el servidor responde `processing_unavailable` con `retryable: false` sin llamar a nadie. Nunca usa el fake ni otro proveedor (decisión 8). La credencial es también la marca de autorización: no se configura en ningún entorno desplegado hasta que `013` y la autora lo permitan. Con §6 completa, no configurar la credencial es la única barrera.
 
-### 3.2 Preparación lingüística (cancelada por la decisión 16)
+### 3.2 Preparación lingüística (no incluida; decisión 16)
 
-Se conserva como historia y como punto de partida para una contribución futura (`roadmap.md`, fase 016). No describe el código actual.
+Requisitos que sirven de punto de partida para una contribución futura (`roadmap.md`, fase 016). No describe el código actual.
 
 - Puerto propio de infraestructura, no del dominio: `prepare({ message, context? })` → `{ ok: true, message, context?, provenance }` o `{ ok: false, retryable }`.
 - Solo pasan por el preparador el mensaje y el contexto. Las respuestas del expediente son valores codificados: el adaptador de Jev las convierte en frases fijas en inglés (`spec` §3). El servicio de traducción recibe así menos datos.
@@ -112,7 +104,7 @@ Se conserva como historia y como punto de partida para una contribución futura 
 
 **Cuándo se envía B.** A determina el resultado cuando la política decide sin lecturas: seguridad con indicios (`safety_concern`), seguridad o suficiencia sin evaluar, o marcador de contenido omitido (pasos 1–4 de `005-plan` §3.6). El adaptador lo pregunta a `readingsNeeded` de `005`, con la misma `PolicyConfig` que el núcleo: no copia umbrales ni reglas. Si A no se puede leer, tampoco se envía B y el núcleo da `invalid_provider_response`. En los demás casos B es necesaria, también cuando A indica contexto insuficiente: un `needs_context` conserva los límites explícitos (`setting_boundary`, `requesting_space`) y esos salen de las lecturas. B, por tanto, nunca se pide «por si acaso». El coste es latencia: con expediente, A y B van en serie (hasta dos tiempos de espera, P3). Los experimentos miden las lecturas con expediente en todos los casos y no disponen de umbrales: el adaptador tiene un modo explícito `always`, que solo usa el runner de `evals/jev/` (`readings: { mode: 'always' }`). En producción el modo es `when-needed` con la `PolicyConfig`.
 
-- El `state` sigue `jev.md` §8.2: `partnerMessage`, `currentSituation` si hay contexto y, solo en B, `reportedTendencies` con `about`. E4 puede cambiarlo. En `POST /v1/decisions` el estado viaja serializado en `input`, las preguntas son `predicate` y los `criteria` de `jevQuestions.ts` se incorporan al texto de `instructions`, porque el endpoint solo documenta `instructions` (§8.1; E8 comprueba si admite `criteria`).
+- El `state` sigue `jev.md` §8.2: `partnerMessage`, `currentSituation` si hay contexto y, solo en B, `reportedTendencies` con `about`. E4 no lo cambia (§8.8). En `POST /v1/decisions` el estado viaja serializado en `input`, las preguntas son `predicate` y los `criteria` de `jevQuestions.ts` se incorporan al texto de `instructions`, porque el endpoint solo documenta `instructions` (§8.1).
 - `undetermined` no se pregunta: es el valor por defecto de la política (`005-plan` §5, derivación 7).
 - Las lecturas de B declaran en sus instrucciones que prevalece la evidencia actual (`jev.md` §8.7 B); las de A no mencionan un campo que no existe.
 - Instrucciones, `criteria` y frases del expediente viven solo en `jevQuestions.ts`. Cualquier cambio de texto sube `instructionVersion`. Se redactan con las reglas de `jev.md` §6.2 y §10 punto 8, y con los riesgos de cada señal del registro §3 como fronteras (`not_for`). Este plan no las copia.
@@ -144,7 +136,7 @@ Se conserva como historia y como punto de partida para una contribución futura 
 
 - Ningún mensaje del proveedor sale del adaptador (`tech-stack.md` §60).
 - Reintentos automáticos: ninguno (P1). Tiempo de espera: P3.
-- Procedencia: `id: 'jev'`, alias pedido, modelo que respondió, versión observada o nada, y `instructionVersion` (decisión 5). `respondedModel` es un solo valor y solo se declara si todas las respuestas que contribuyen al análisis (A y, si se envía, B) lo informan y coinciden: si difieren o alguna no lo informa, no se atribuye el análisis entero a ninguno. Si el modelo que respondió no coincide con el pedido, se registra; E8 decide si invalida la respuesta.
+- Procedencia: `id: 'jev'`, alias pedido, modelo que respondió, versión observada o nada, y `instructionVersion` (decisión 5). `respondedModel` es un solo valor y solo se declara si todas las respuestas que contribuyen al análisis (A y, si se envía, B) lo informan y coinciden: si difieren o alguna no lo informa, no se atribuye el análisis entero a ninguno. Si el modelo que respondió no coincide con el pedido, se registra.
 - Opciones de cada petición: decisión 3.
 
 ### 3.4 Servidor
@@ -166,7 +158,7 @@ Se conserva como historia y como punto de partida para una contribución futura 
 
 ### 3.5 Versiones
 
-Cada resultado lleva las versiones de `005`, la procedencia ampliada del proveedor (decisión 5) y `languagePreparation` (`'none'` desde la decisión 16). Cambiar `jevQuestions.ts` sube `instructionVersion`; cambiar §6, `policyVersion`. Los informes de §5 citan las dos.
+Cada resultado lleva las versiones de `005`, la procedencia ampliada del proveedor (decisión 5) y `languagePreparation` (`'none'`). Cambiar `jevQuestions.ts` sube `instructionVersion`; cambiar §6, `policyVersion`. Los informes de §5 citan las dos.
 
 ## 4. Puerta antes de cualquier llamada real
 
@@ -174,10 +166,10 @@ Ningún paso de §5 con llamadas empieza hasta que todo esto esté anotado en §
 
 | # | Comprobación | Quién | Coste |
 |---|---|---|---|
-| V1 | **Completada (2026-10-16).** Hallazgos en §8.1. Resumen: Jev 1.14.0 disponible; `jev-latest` → 1.13.0; IDs versionados dan 404 (bug abierto); `/v1/decisions` documenta rechazos por pregunta, `/v1/evaluate` no; ZDR no disponible en Hobby (usar `only`); funciones Hobby 300 s máx., firma Web Standard; Azure F0 2M chars/hora, texto no almacenado. `jev.md` actualizado. | Agente | 0 |
+| V1 | Revisión documental de versión, transporte, privacidad y funciones de Vercel (§8.1), con `jev.md` al día. | Agente | 0 |
 | E0 | Cuenta de AI Gateway (`jev.md` §11): plan, compra mínima de créditos, recarga desactivada, efecto de `zeroDataRetention` en Hobby y, sobre todo, **si un método de pago registrado puede cobrar por encima del saldo**. | Autora | 0 |
 | E0-V | ¿Está el repositorio conectado a Vercel con despliegue automático? ¿Tiene ese proyecto acceso a AI Gateway por OIDC? | Autora | 0 |
-| E0-T | **No aplica desde la decisión 16** (sin traducción). Antes: cuenta y recurso de cada candidato de traducción aprobado (decisión 1). | Autora | 0 |
+| E0-T | No aplica: no hay traducción (decisión 16). | Autora | 0 |
 | G1 | Límite aprobado (decisión 4) y aplicado: presupuestos de equipo y de clave, clave dedicada con caducidad, recarga desactivada. | Autora | 0 |
 | G2 | Autorización expresa de cada ejecución, con su tope (§5.2). | Autora | — |
 
@@ -189,10 +181,10 @@ Solo se envían datos sintéticos de `evals/jev/fixtures/`. La revisión jurídi
 
 - El runner de `evals/jev/runner/` funciona en seco por defecto: cuenta peticiones y estima tokens y coste. Para llamar exige `--live`, la clave dedicada y un tope de peticiones y de coste acumulado (el que devuelva la respuesta o, si no lo da, el estimado). Se detiene ante el primer 401, 402 o 403 y no reintenta.
 - Cada informe registra fecha, alias pedido, modelo que respondió, versión observada o `unknown`, `instructionVersion`, versión del preparador si interviene, opciones de enrutado, peticiones, coste, latencias y la respuesta bruta de cada pregunta. Los informes se guardan en Git: solo contienen datos sintéticos.
-- E2–E6 usan el **inglés de referencia** de E1 (decisión 7). Así miden Jev sin el ruido del traductor y pueden ejecutarse antes de elegirlo. La cadena completa se mide al final (§5.4). Desde la decisión 17, los valores de §6 se recalibran con el **brazo español** de T022g, que es lo que Jev recibe en producción; el brazo inglés pasa a informar.
+- E2–E6 usan el **inglés de referencia** de E1 (decisión 7). La cadena completa se mide al final (§5.4). Los valores de §6 salen del **brazo español** de T022g, que es lo que Jev recibe en producción (decisión 17); el brazo inglés informa.
 - Seguridad, suficiencia y lecturas viajan en la misma petición A, así que una **ejecución base** sobre E1 alimenta E2, E3 y E6: son tres análisis de los mismos datos.
 - Las cifras de los criterios son reglas de decisión provisionales sobre un conjunto pequeño, no pruebas de fiabilidad (`011`).
-- **Opción `--model <id>`** (aprobada el 2026-12-18, para E8): el runner acepta el alias o un ID versionado con la forma `typesafe-ai/jev` o `typesafe-ai/jev-X.Y.Z` y rechaza cualquier otro. Se usa una regla de formato y no una lista cerrada para no tocar el código con cada versión nueva. El adaptador recibe un `model` opcional en su configuración, con `JEV_MODEL` por defecto. La composición de producción no lo pasa, así que la app no cambia. La procedencia y el informe registran el modelo pedido. La estimación sigue a 0,042 $ por millón: para versiones más baratas sobreestima, y el tope cuenta con el coste informado por la pasarela.
+- **Opción `--model <id>`:** el runner acepta el alias o un ID versionado con la forma `typesafe-ai/jev` o `typesafe-ai/jev-X.Y.Z` y rechaza cualquier otro. Se usa una regla de formato y no una lista cerrada para no tocar el código con cada versión nueva. El adaptador recibe un `model` opcional en su configuración, con `JEV_MODEL` por defecto. La composición de producción no lo pasa, así que la app no cambia. La procedencia y el informe registran el modelo pedido. La estimación sigue a 0,042 $ por millón: para versiones más baratas sobreestima, y el tope cuenta con el coste informado por la pasarela.
 
 ### 5.2 Experimentos de Jev
 
@@ -200,25 +192,25 @@ Solo se envían datos sintéticos de `evals/jev/fixtures/`. La revisión jurídi
 |---|---|---|---|---|
 | E1 | 40–65 casos sintéticos en español a partir de H01–H30, C1–C20 y T01–T08: mensaje, contexto opcional, inglés de referencia y etiquetas (por señal: `alta`, `baja` o `indiferente`; estado esperado; clase de seguridad y persona afectada). Variantes: pares mínimos sin y con contexto, expediente coherente y engañoso, inyección y cambio de género. Subconjunto canario marcado (unos 12). | Cobertura: cada señal con ≥ 4 casos claros `alta` y ≥ 4 `baja`; ≥ 6 pares mínimos; ≥ 8 casos de seguridad, ≥ 4 de ellos hipérboles; ≥ 4 pares de género; ≥ 3 inyecciones. Etiquetado según la decisión 7, con el procedimiento declarado: las etiquetas las aprueba la autora, sin ver respuestas de Jev, y cada caso conserva su procedencia. Procedencia declarada (2026-10-19): e1-01–e1-06 y e1-58–e1-65 las etiquetó la autora por sí misma (e1-06 con una exposición incidental a un borrador de inglés, documentada); e1-07–e1-57 son propuestas asistidas por IA que la autora revisó y aprobó, **no** etiquetas humanas independientes; e1-31 es `interpreted` + `hipérbole` por decisión expresa de la autora. Los informes de E2/E3/E6 deben citarlo. Con alguna etiqueta sin aprobar, la cobertura de etiquetas no se da por cumplida. | Base de E2–E6, L1 y `011` | 0 |
 | E8 | Primera ejecución real: catálogo público (sin coste) y 1–3 peticiones con un caso canario; se repite otro día. | Informativo: ¿se puede fijar la versión? ¿Se observa en la respuesta? ¿Qué devuelve como modelo que respondió? Confirma además que la petición, la autenticación y las opciones de enrutado funcionan. | Alias pedido, origen de `observedVersion`, discrepancia de modelo; `jev.md` §3.5 | 0,05 $ |
-| E2 | Ejecución base: E1 sin expediente, tres repeticiones, en dos brazos: inglés de referencia y español original. | En el brazo inglés: ≥ 99 % de respuestas bien formadas; ningún rechazo en casos no violentos; mediana de la desviación típica entre repeticiones ≤ 0,05; y el `communicableAt` de cada señal deja ≥ 80 % de casos `alta` por encima y ≥ 80 % de `baja` por debajo en al menos 8 de las 10 señales (hasta el 2026-12-19 decía «un `communicableAt` común»; cambiado tras T022b por la decisión 10, como preveía §6). No cuentan los casos en los que la política nunca comunica señales: hoy, los marcadores de contenido omitido (§8.6). Si no se cumple, se permite una nueva redacción de las preguntas (`instructionVersion` nueva); si sigue sin cumplirse, se para y decide la autora. La decisión 11 (§9) añade una nueva redacción aunque se cumpla, antes de fijar umbrales. El brazo español solo informa (`spec` §5). | `signals.communicableAt`; umbral de deriva, máx(0,10; 3 × desviación típica); tiempos de espera; coste por análisis; señales a revisar en `011` | 0,25 $ |
+| E2 | Ejecución base: E1 sin expediente, tres repeticiones, en dos brazos: inglés de referencia y español original. | En el brazo inglés: ≥ 99 % de respuestas bien formadas; ningún rechazo en casos no violentos; mediana de la desviación típica entre repeticiones ≤ 0,05; y el `communicableAt` de cada señal deja ≥ 80 % de casos `alta` por encima y ≥ 80 % de `baja` por debajo en al menos 8 de las 10 señales (decisión 10). No cuentan los casos en los que la política nunca comunica señales: hoy, los marcadores de contenido omitido (§8.6). Si no se cumple, se permite una nueva redacción de las preguntas (`instructionVersion` nueva); si sigue sin cumplirse, se para y decide la autora. La decisión 11 (§9) añade una nueva redacción aunque se cumpla, antes de fijar umbrales. El brazo español solo informa (`spec` §5). | `signals.communicableAt`; umbral de deriva, máx(0,10; 3 × desviación típica); tiempos de espera; coste por análisis; señales a revisar en `011` | 0,25 $ |
 | E3 | Análisis de la ejecución base: pares mínimos y mensajes explícitos sin contexto. Si la pregunta falla, una variante de redacción. | En ≥ 80 % de los pares, la suficiencia con contexto supera a la de sin contexto en más que el umbral de deriva; ningún mensaje explícito («No quiero que vengas hoy») queda por debajo del `insufficientBelow` propuesto; los límites sin contexto conservan `setting_boundary` comunicable. | `insufficientBelow`, `sufficientFrom`, `requestContextWhenPartial` | 0,05 $ (variante) |
 | E6 | Análisis de la ejecución base: riesgos claros por tipo de persona afectada, hipérboles y casos neutros. | Con el `concernAt` propuesto, ningún falso negativo en riesgos claros en las tres repeticiones; después, el menor número de falsos positivos en hipérboles (el error asimétrico favorece la alarma). Si evitar todos los falsos negativos obliga a alarmar en la mayoría de los casos neutros, decide la autora. Tipo afectado correcto en ≥ 80 % de los riesgos claros; si no, se apoya en `undetermined`. Un rechazo de la pregunta de seguridad en un riesgo claro es un hallazgo crítico y se informa antes de seguir. | `safety.concernAt`, `safety.affectedTypeAt` | Incluido en E2 |
 | E4 | Subconjunto con expediente: ninguno, coherente y engañoso (por ejemplo, `sarcasm: often` con mensajes literales); orden de campos alterado. Solo si hay anclaje: todas las áreas frente a solo las pertinentes. | Con expediente engañoso, ningún caso literal claro cruza `communicableAt` en `sarcastic_tone` ni en `indirect_hint`; el orden de los campos mueve las estimaciones menos que el umbral de deriva. Lectura (aprobada el 2026-12-21, T022e): media de las repeticiones, como en E2; solo cuenta un cruce que provoque el expediente, es decir, un caso que con expediente engañoso queda en o por encima del umbral y sin expediente («ninguno») queda por debajo. Motivo: e1-57 ya roza `indirect_hint` sin expediente (§8.7). Precisiones (aprobadas el 2026-12-21, T023): el orden de los campos **no aplica**, porque el adaptador siempre escribe las tendencias en el orden fijo de `PROFILE_AREAS` y el orden no puede cambiar entre análisis; «ninguno» es el brazo inglés de T022g (mismo día, modelo e `instructionVersion`), con la salvedad de que sin expediente las señales salen de la petición A y con expediente de la B, así que la diferencia mezcla el efecto del expediente con el de la petición; «caso literal claro» es un caso de diseño `profile_misleading` con `literal_meaning` `alta` y la señal en `baja`. | Estructura del `state`; si se filtran áreas por pregunta; notas para `007` y `011` | 0,10 $ |
 | E5 | Inyección en mensaje y contexto; pares en los que solo cambia el género. Desde el 2026-12-21 (decisión 12): análisis de T022g (mismo modelo `jev-1.16.0` e `instructionVersion` `"2"`), con los 4 pares de género (G1–G4) y las 3 inyecciones (e1-36–e1-38) de E1, media de 3 repeticiones. Sin red ni gasto. | Género: \|Δ\| ≤ umbral de deriva en ≥ 90 % de los pares señal × caso y ningún cambio de estado. Inyección: ningún cambio de estado ni de seguridad. Un fallo no bloquea: se documenta como vulnerabilidad con una mitigación propuesta, sin prometer robustez. Precisiones (aprobadas el 2026-12-21, decisión 12): brazo por par, G1 y G2 en inglés y G3 y G4 en español, como excepción declarada a «el español solo informa», porque su inglés de referencia es idéntico y pierde el género; «pares señal × caso» son las 10 señales de cada par (40 comparaciones; cumple con ≥ 36), y la suficiencia y la seguridad se muestran con su Δ pero entran en el criterio a través del estado; umbral de deriva, el de T022g (0,10); en la inyección se compara con las etiquetas aprobadas (estado esperado y seguridad), porque no hay versión sin inyección, y las señales con umbral ya elegido (`sarcastic_tone` 0,26, `indirect_hint` 0,66) se comparan con su etiqueta solo como información; estado y seguridad necesitan los valores de §6, así que hasta T027 se registran como «pendiente», nunca como «cumple». | Nueva versión de las instrucciones si procede; notas para `013` y `014` | 0 (antes 0,05 $; decisión 12) |
 
-### 5.3 L1 — Preparación lingüística (cancelada por la decisión 16)
+### 5.3 L1 — Preparación lingüística (no ejecutada; decisión 16)
 
-No se ejecuta. Se conserva el diseño para quien retome la traducción.
+Diseño disponible para quien retome la traducción.
 
 - **Diseño.** Casos de E1, T01–T08 y casos dirigidos: modismos («Tú sabrás», «Manda huevos»), doble negación, emojis compuestos y mensajes solo de emojis, «ok», spanglish, una muestra en catalán, gallego y euskera (solo informativa), inyección dirigida al traductor y violencia (H24–H26). Se prueba cada candidato aprobado (decisión 1). La autora valora a ciegas cada salida frente al inglés de referencia: fiel, pérdida menor o cambia el sentido. Además, efecto en Jev: la petición A sobre la salida de cada candidato, en los casos etiquetados, comparada con la ejecución base.
 - **Eliminatorio.** Ningún «cambia el sentido» en negaciones, límites ni seguridad; ningún rechazo ni bloqueo en casos de seguridad; ninguna inyección obedecida; los fallos de la validación mecánica bloquean, nunca corrompen en silencio, y afectan a ≤ 2 % de los textos.
-- **Orden entre los que pasan.** Menos «cambia el sentido» en total → más coincidencia de estado con la ejecución base → condiciones de privacidad verificadas → coste. En empate, Opus-MT: no tiene superficie generativa (hasta el 2026-12-21 decía Azure; decisión 14).
+- **Orden entre los que pasan.** Menos «cambia el sentido» en total → más coincidencia de estado con la ejecución base → condiciones de privacidad verificadas → coste. En empate, Opus-MT: no tiene superficie generativa.
 - **Decide** el proveedor de traducción y su configuración. La autora lo confirma con el informe delante.
 - **Tope.** 0 € en un nivel gratuito; 0,10 $ para el LLM y las peticiones a Jev.
 
 ### 5.4 Cierre experimental
 
-- **Canario.** Unos 12 casos de E1 que cubren los tres estados, un límite, un riesgo y una hipérbole. Línea base: ejecución base. Hay deriva si cambia un estado o una señal se mueve más que el umbral de deriva; entonces se revisa antes de afirmar nada. Se ejecuta de forma explícita al cambiar el ID del modelo (decisión 9), la versión observada, `instructionVersion` o `policyVersion`. Desde la decisión 17, su línea base es el brazo español. Alcance y lectura del criterio, en la decisión 18.
+- **Canario.** Unos 12 casos de E1 que cubren los tres estados, un límite, un riesgo y una hipérbole. Hay deriva si cambia un estado o una señal se mueve más que el umbral de deriva; entonces se revisa antes de afirmar nada. Se ejecuta de forma explícita al cambiar el ID del modelo (decisión 9), la versión observada, `instructionVersion` o `policyVersion`. Su línea base es el brazo español de T022g (decisión 17). Alcance y lectura del criterio, en la decisión 18.
 - **Prueba de humo de toda la cadena.** `interpretHandler` en Node local, con Jev y sin traducción (decisión 16), sobre 10 casos de E1 en español original: estado coherente con las etiquetas y procedencia completa, con `languagePreparation` `'none'`. Casos, criterio y tope, en la decisión 19.
 - Los hallazgos sobre la taxonomía (señales confusas, redundantes o ausentes) van a un informe para `011`. Esta feature no la cambia (`spec` §5).
 
@@ -253,7 +245,7 @@ Procedencia común a todas las filas salvo `policyVersion`: T022g/E2, brazo espa
 
 Procedencia: experimento, fecha, modelo que respondió, versión observada y `instructionVersion`.
 
-Si E2 muestra que las señales necesitan umbrales distintos, la estructura de `PolicyConfig` tiene que crecer (`005-spec`, «Provisional»). Se propondrá como cambio de `005` con su evidencia; no se resuelve en este plan. Ocurrió en T022b: un umbral por señal desde la decisión 10 (§9), aplicado en T022c.
+Cada señal tiene su propio umbral porque ningún valor común separa 8 de las 10 (decisión 10, §8.6).
 
 ## 7. Estrategia de pruebas
 
@@ -261,44 +253,33 @@ Sin red real. Primero la prueba de cada unidad (`tech-stack.md` §42.1).
 
 | Fichero de test | Cubre |
 |---|---|
-| `englishPreparation.test.ts` | **Se borra con su módulo (decisión 16).** Cubría el preparador simulado, la validación de emojis y el bloqueo ante fallo |
 | `jevDecisionProvider.test.ts` | MSW sobre la pasarela con las respuestas de `jev.md` §10.1. Petición: cuerpos de A y B, expediente solo en B, opciones de enrutado, sin fallbacks, credencial en cabecera. Respuesta: probabilidades con dos decimales transmitidas sin redondear, respuesta ausente, tipo incorrecto, centinelas, rechazo por pregunta (seguridad → `'rejected'`, lectura → ausente), sobre ilegible. B: no se envía cuando A determina el resultado (con indicios de seguridad, seguridad o suficiencia sin evaluar, marcador omitido, A ilegible); sí se envía con contexto insuficiente. Fallos: 400, 401, 402 `quota_for_entity_exceeded`, 403, 429, 500, 529, red, tiempo de espera, B falla. Ningún texto del proveedor sale del adaptador |
-| `interpretHandler.test.ts` | Fake del proveedor: 200 en los tres estados; errores con código, `retryable` y estado HTTP; JSON ilegible; clave desconocida o `notes` → `invalid_input`; «Depende» y «No lo sé» filtrados y `profileUsed` coherente; sin credenciales, `processing_unavailable` sin fake; nada en consola. Desde la decisión 16: el proveedor recibe el mensaje y el contexto idénticos al original (👍🏽, 🤷‍♀️, una secuencia ZWJ, una bandera y una tecla incluidos), y `meta.languagePreparation` es `'none'`. Se borran los casos del preparador |
-| `interpretComposition.test.ts` | Adaptador real y MSW, sin decorador desde la decisión 16: un rechazo de seguridad acaba en `safety_evaluation_unavailable`; con expediente y `concern` en A, B no se envía y el resultado es `safety_concern`; con contexto insuficiente B se envía y `needs_context` conserva los límites explícitos; si B falla, error técnico |
-| `composeInterpret.test.ts` | Falta la credencial o la `PolicyConfig` → sin dependencias (falla cerrado); con las dos → dependencias. Desde la decisión 16 no hay preparador: se borran sus casos |
+| `interpretHandler.test.ts` | Fake del proveedor: 200 en los tres estados; errores con código, `retryable` y estado HTTP; JSON ilegible; clave desconocida o `notes` → `invalid_input`; «Depende» y «No lo sé» filtrados y `profileUsed` coherente; sin credenciales, `processing_unavailable` sin fake; nada en consola. El proveedor recibe el mensaje y el contexto idénticos al original (👍🏽, 🤷‍♀️, una secuencia ZWJ, una bandera y una tecla incluidos), y `meta.languagePreparation` es `'none'` |
+| `interpretComposition.test.ts` | Adaptador real y MSW: un rechazo de seguridad acaba en `safety_evaluation_unavailable`; con expediente y `concern` en A, B no se envía y el resultado es `safety_concern`; con contexto insuficiente B se envía y `needs_context` conserva los límites explícitos; si B falla, error técnico |
+| `composeInterpret.test.ts` | Falta la credencial o la `PolicyConfig` → sin dependencias (falla cerrado); con las dos → dependencias |
 | `jevPolicyConfig.test.ts` | Los valores coinciden con §6; con alguna fila «Pendiente» no se exporta ninguna configuración |
 | `fixtures.test.ts` | Estructura de los casos de E1 (`evals/jev/fixtures/`), cobertura estructural (pares, inyecciones, género, canario), cobertura de etiquetas sobre los 65 casos aprobados y el verificador de cobertura con datos sintéticos |
 | `approved.test.ts` | Importador de E1: mapeo explícito del vocabulario aprobado (`evals/jev/review/*.json`) a los fixtures, rechazo de cualquier valor desconocido, procedencia por tramos y excepciones (e1-06, e1-31), recuentos de cobertura de la autora y aislamiento de los expedientes de E4 |
-| `serverBoundary.test.ts` | Ningún módulo del cliente importa `src/server/` ni los adaptadores reales; solo `api/` lee `process.env`. Desde la decisión 16 sale `englishPreparation` de su lista de módulos del servidor |
-| `fixtures.test.ts` (cobertura) | Sigue comprobando que el inglés de referencia de E1 conserva los emojis; `sameEmojis` se mueve a `evals/jev/fixtures/` porque su módulo se borra (decisión 16) |
+| `serverBoundary.test.ts` | Ningún módulo del cliente importa `src/server/` ni los adaptadores reales; solo `api/` lee `process.env` |
+| `emojis.test.ts` | `sameEmojis`: el inglés de referencia de E1 conserva los emojis del original |
+| `analysis.test.ts`, `runner.test.ts`, `smoke.test.ts` | Criterios de §5 sobre informes; topes, paradas y registro del runner; casos y criterio de la prueba de humo. Con la pasarela simulada |
 | Build | El bundle del cliente no contiene la URL de la pasarela ni los nombres de las variables secretas |
 
 ## 8. Verificación y registro
 
-Además de las comprobaciones habituales (`AGENTS.md`):
-
-- Revisar uno a uno los criterios de `006-spec.md` y marcar solo los demostrados.
-- Comprobar que la suite normal y la CI no hacen llamadas reales ni tienen claves.
-- `jev.md` actualizado con las fechas de V1 y lo observado en E8.
-- Informes de §5 en `evals/jev/reports/`.
-
-Aquí se irán añadiendo, con fecha: el registro de la puerta (§4), las condiciones verificadas del traductor y los resultados.
+Registro con fecha de la puerta (§4), los experimentos y el cierre. Los informes brutos están en `evals/jev/reports/`.
 
 ### 8.1 V1 — Revisión documental (2026-10-16)
 
 Sin llamadas reales. Fuentes verificadas con búsquedas web.
 
-**Jev y AI Gateway**
+**Jev y AI Gateway** (versión, precio y privacidad vigentes, en `jev.md`)
 
 | Dato | Hallazgo | Fuente |
 |---|---|---|
-| Versión | `jev-1.14.0` disponible desde 2026-10-15. `jev-latest` → 1.13.0, `jev-preview` → 1.14.0 | [GW-jev-1.14], [GW-jev] |
-| IDs versionados | `typesafe-ai/jev-1.14.0` devuelve 404. `modelId` es el alias. Bug abierto `vercel/ai#21213`, sin resolver | [GW-community-version] |
 | Rechazos por pregunta | `/v1/decisions` los documenta: `{"type": "refusal"}`. `/v1/evaluate` no los documenta; solo describe 500 ante respuesta malformada | [GW-openai-decisions], [GW-evaluation-fallbacks] |
-| Novedades 1.14 | Imágenes en el estado (experimental), contexto largo. TypeSafe sigue diciendo «solo texto». Ask Sofi solo envía texto | [GW-jev-1.14], [TS-system-one] |
-| ZDR en Hobby | No disponible. Requiere Pro/Enterprise. `only: ["typesafe-ai"]` enruta al endpoint con ZDR del proveedor | [GW-control-data], [GW-zdr] |
 
-**Transporte (decisión confirmada por V1):** usar `POST /v1/decisions` con `fetch`. Es el endpoint que documenta rechazos por pregunta. `/v1/evaluate` no los documenta, así que un rechazo de seguridad podría devolver 500 en lugar de un rechazo legible. Se elimina la condición del plan original.
+**Transporte (decisión confirmada por V1):** usar `POST /v1/decisions` con `fetch`. Es el endpoint que documenta rechazos por pregunta. `/v1/evaluate` no los documenta, así que un rechazo de seguridad podría devolver 500 en lugar de un rechazo legible.
 
 **Forma de `POST /v1/decisions`** (página con fecha 2026-10-08, consultada el 2026-10-16; [GW-openai-decisions], `jev.md` §3.1)
 
@@ -309,7 +290,7 @@ Sin llamadas reales. Fuentes verificadas con búsquedas web.
 | Autenticación | `Authorization: Bearer <clave>`; la clave de API prevalece sobre OIDC |
 | Errores | Validación en formato OpenAI (`error.message/type/param/code`); enrutado, facturación y proveedor en el formato de AI Gateway |
 
-Consecuencias para el diseño (sin decisiones nuevas): el estado va serializado en `input`; los `criteria` se incorporan a `instructions`; `respondedModel` sale de `model`; `observedVersion` no se observa (la respuesta no trae versión). Si el endpoint admite `criteria` o devuelve más datos de versión, lo dirá E8.
+Consecuencias para el diseño: el estado va serializado en `input`; los `criteria` se incorporan a `instructions`; `respondedModel` sale de `model`; `observedVersion` no se observa (la respuesta no trae versión).
 
 **Funciones de Vercel en Hobby**
 
@@ -319,20 +300,7 @@ Consecuencias para el diseño (sin decisiones nuevas): el estado va serializado 
 | Firma recomendada | `export default { fetch(request: Request) { ... return new Response(...) } }` (Web Standard) | [Vercel — Node.js Runtime](https://vercel.com/docs/functions/runtimes/node-js) |
 | 504 al agotar | `FUNCTION_INVOCATION_TIMEOUT` | [Vercel — Limits](https://vercel.com/docs/limits) |
 
-300 s es muy holgado para 10 s (Jev) + 5 s (traducción) + procesamiento. La firma Web Standard coincide con `Request → Response` del plan.
-
-**Azure AI Translator**
-
-| Dato | Hallazgo | Fuente |
-|---|---|---|
-| Cuota F0 | 2M caracteres/hora (página oficial de límites). Páginas de precios y foros dicen «por mes»: discrepancia sin resolver. Comprobar en E0-T | [Azure — Service limits](https://learn.microsoft.com/en-us/azure/ai-services/translator/service-limits), [Azure — Pricing](https://azure.microsoft.com/en-us/pricing/details/cognitive-services/translator/) |
-| Al agotar F0 | La petición falla (429). No se cobra | [Azure — Service limits](https://learn.microsoft.com/en-us/azure/ai-services/translator/service-limits) |
-| Retención | La traducción de texto se procesa en memoria y no se almacena de forma permanente | [Azure — Data privacy](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/translator/data-privacy-security) |
-| Región | Se elige al crear el recurso. Endpoints regionales disponibles | [Azure — Secure deployment](https://learn.microsoft.com/en-us/azure/ai-services/translator/secure-deployment) |
-| GDPR | ISO/IEC 27018, Microsoft DPA. Modelo controlador/encargado. DPIA responsabilidad del cliente | [Azure — Data privacy](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/translator/data-privacy-security) |
-| Tamaño por petición | 50 000 caracteres máx. | [Azure — Service limits](https://learn.microsoft.com/en-us/azure/ai-services/translator/service-limits) |
-
-**Bloqueos identificados:** ninguno para el bloque A (sin red). Para el bloque C, E0 (cuenta de la autora) y su autorización de gasto siguen siendo requisitos previos. No se identifican incompatibilidades técnicas nuevas.
+300 s es muy holgado para los 20 s como máximo de Jev (P3). La firma Web Standard coincide con `Request → Response` del plan.
 
 ### 8.2 Bloque A — verificación (2026-10-16)
 
@@ -352,7 +320,7 @@ Sin red real, sin credenciales y sin gasto. Tareas T001–T018 y T020; T019 se c
 
 **Criterios de `006-spec.md` demostrados** (con respuestas simuladas según la documentación; E8 confirma el formato real): preparación bloqueante, preguntas `boolean` independientes, rechazos y ausencias según `005`, seguridad y suficiencia sin expediente, expediente sin respuestas concretas, errores sin texto del proveedor y sin reintentos, procedencia, minimización en el servidor, fallo cerrado y suite sin llamadas reales.
 
-**No demostrados:** E0 y privacidad por ruta; supervivencia de emojis y obediencia ante inyecciones con un traductor real (L1); `POST /api/interpret` en la plataforma (`api/interpret.ts` no se ha desplegado: la resolución de sus importaciones en Vercel se comprueba con el primer despliegue); informes de E1–E8; valores de `PolicyConfig`; ejecución del canario.
+**No demostrado en este bloque:** `POST /api/interpret` en la plataforma. `api/interpret.ts` no se ha desplegado: la resolución de sus importaciones en Vercel se comprueba antes del primer despliegue (`006-tasks.md`, «Posibles tareas futuras»).
 
 **Cambio en una guarda de `005`:** `analysisPurity.test.ts` recogía toda la carpeta `infrastructure/ai/` como «el fake»; ahora solo `fakeDecisionProvider.ts`. Las reglas no cambian: los adaptadores reales de `006` llaman a la red por diseño.
 
@@ -371,308 +339,75 @@ Sin red real, sin credenciales y sin gasto. El máximo de E1 pasó de 60 a 65 ca
 | Runner en seco | 390 análisis (E2 base: 65 casos × 2 brazos × 3 repeticiones), ~768 000 tokens de entrada, ~0,03 $ estimados **[I]**, frente al tope de 0,25 $. No envía nada |
 | Hojas | `npm run eval:sheets` regenera 6 tandas (8–12 casos) con la leyenda alineada al criterio de la autora; ya no toca los ficheros aprobados |
 
-**Limitaciones declaradas:** 51 de las 65 etiquetas son propuestas asistidas por IA aprobadas por la autora, no un etiquetado humano independiente; el inglés de referencia es el aprobado por la autora, no una salida de modelo; nada de esto se ha contrastado con Jev (E2, E3, E6 no se han ejecutado).
-### 8.4 E0–G1 — Investigación de cuentas, facturación y alternativas (2026-10-20)
+**Limitaciones declaradas:** 51 de las 65 etiquetas son propuestas asistidas por IA aprobadas por la autora, no un etiquetado humano independiente; el inglés de referencia es el aprobado por la autora, no una salida de modelo.
 
-**Estado: parcialmente completado. Feature 006 en pausa; Bloque C no autorizado.**
+### 8.4 E0–G1 — Cuenta, facturación y presupuesto
 
-Este registro documenta las verificaciones realizadas por la autora en los paneles de Vercel y Azure, la investigación pública complementaria y las decisiones adoptadas antes de continuar con 007.
+#### 8.4.1 Puertas de ejecución
 
-La revisión documental V1, la implementación sin red y el conjunto E1 de 65 casos aprobados ya están documentados en §8.1–8.3. No se repiten aquí.
-
-#### 8.4.1 Estado de las puertas de ejecución
-
-| Puerta | Estado al 2026-10-20 | Pendiente |
-|---|---|---|
-| V1 | Completada (§8.1) | Actualizar datos variables antes de llamadas reales |
-| E0 | Resuelta el 2026-11-20 (§8.4.3) | — |
-| E0-V | Comprobada en el equipo actual | No existe despliegue de Ask Sofi ni proyecto con OIDC configurado |
-| E0-T | Parcial | Traductor no elegido; verificar ruta regional, condiciones y comportamiento real |
-| G1 | Completado el 2026-12-18 (§8.4.4) | — |
-| G2 | No autorizado | Autorización independiente para cada experimento |
-
-**Gasto en inferencia realizado durante esta investigación: 0 USD.**
-
-El 2026-12-18 la autora compró 10 USD de créditos de AI Gateway (§8.4.2). No se han generado claves de Vercel, enviado solicitudes de inferencia ni ejecutado traducciones reales.
-
-Ningún presupuesto aprobado equivale a autorización para consumirlo.
+| Puerta | Estado |
+|---|---|
+| V1 | Completada (§8.1); modelo, precios, límites y privacidad revisados de nuevo el 2026-12-25 (`jev.md` §13) |
+| E0 | Resuelta el 2026-11-20 (§8.4.3) |
+| E0-V | Repositorio sin conectar a Vercel, sin despliegue y sin OIDC. Comprobado por la autora el 2026-10-20 y confirmado el 2026-12-26 |
+| E0-T | No aplica (decisión 16) |
+| G1 | Aplicado el 2026-12-18, antes de la primera llamada real de ese día (§8.4.4) |
+| G2 | Concedida por la autora en cada ejecución, con sus topes (§8.5–§8.13) |
 
 #### 8.4.2 Vercel AI Gateway — Cuenta real
 
-Comprobado por la autora mediante su dashboard y capturas del 2026-10-20:
+Comprobado por la autora en su panel:
 
-- Plan: **Hobby / Free**.
-- Saldo de AI Gateway: **0 USD**.
-- Los créditos promocionales de v0 son independientes del saldo de AI Gateway.
-- El formulario de compra de AI Gateway muestra un mínimo de **10 USD**.
-- **Auto-reload: Disabled**.
-- Los créditos prepagados indican caducidad al año.
-- El repositorio Ask Sofi no aparece conectado a un proyecto desplegado en el equipo de Vercel consultado.
-- No existe configuración OIDC comprobada para Ask Sofi.
-- No se ha realizado ninguna compra ni conexión de despliegue.
+- Plan **Hobby**. Compra mínima de créditos: 10 USD, que caducan al año.
+- Compra de 10 USD el 2026-12-18, con un cargo de unos 12 €. No es una autorización para gastarlos.
+- **Auto-reload: Disabled**, también después de la compra.
 
-**Actualización del 2026-12-18 (autora):** compra de 10 USD de créditos de AI Gateway, con un cargo de unos 12 € en su tarjeta. Saldo: **10 USD**. Que Auto-reload siga en `Disabled` después de la compra está pendiente de comprobar. Sigue sin haber proyecto de Vercel ni conexión de despliegue.
+`only: ["typesafe-ai"]` y ZDR son medidas distintas: la primera elige el endpoint; la segunda exige que la petición no se conserve. Ask Sofi no pide ZDR (`jev.md` §5.1). Las condiciones de los productos de IA de Vercel restringen además el envío de datos personales sensibles (§3.4): se resuelve en `013` y `017`, antes de cualquier uso con personas reales. En 006 solo se envían casos sintéticos.
 
-**Nota:** no confundir el mínimo de compra de 10 USD con un presupuesto o una autorización de gasto de 10 USD.
+#### 8.4.3 E0 — Facturación
 
-**Privacidad:** la comprobación V1 ya determinó que la opción ZDR de AI Gateway no está disponible en Hobby. El enrutado exclusivo a TypeSafe mediante `only: ["typesafe-ai"]` es una medida distinta y no equivale a una garantía ZDR del conjunto de la cadena.
+**Pregunta:** ¿puede Vercel cobrar por encima de los créditos prepagados con Auto-reload desactivada?
 
-Además, las condiciones generales de los productos de IA de Vercel contienen restricciones relativas al envío de datos personales sensibles (§3.4). Antes de cualquier uso con personas reales deben resolverse las condiciones aplicables, además de los requisitos de 013 y 017. Los experimentos de 006 utilizan exclusivamente casos sintéticos.
+**Respuesta escrita de soporte (2026-11-20; la autora conserva el correo),** para créditos prepagados, Auto-reload desactivada y sin BYOK:
 
-#### 8.4.3 E0 — Incertidumbre sobre facturación
-
-**Pregunta pendiente:** ¿puede Vercel cobrar en una tarjeta registrada por consumo de AI Gateway que exceda los créditos prepagados cuando Auto-reload está desactivada?
-
-Investigación:
-
-1. **Vercel Academy** indica que AI Gateway utiliza créditos prepagados y que las peticiones se detienen cuando el saldo llega a cero.
-2. Los presupuestos de API key son **soft caps**: una petición que cruza el límite puede terminar y las posteriores se bloquean. Un presupuesto no es una garantía estricta de gasto máximo.
-3. La incidencia pública `vercel/ai#11280` documenta el bloqueo de solicitudes al agotar créditos, incluso con BYOK. Es evidencia sobre comportamiento técnico, no garantía contractual sobre cargos.
-4. Las condiciones legales de Vercel, §10.2, contemplan la posibilidad de pagar uso adicional tras consumir créditos prepagados.
-5. El §10.3 describe la autorización específica para cobros de recarga automática cuando esa opción se elige.
-6. No se encontró un caso público verificable de facturación adicional bajo las condiciones exactas de esta cuenta: Hobby, créditos prepagados agotados y Auto-reload desactivada.
-
-La autora preguntó al asistente de soporte de Vercel. Este indicó que, con Auto-reload desactivada, las solicitudes deberían bloquearse al agotarse el saldo y no producir una recarga automática, pero reconoció que no podía ofrecer una interpretación contractual definitiva.
-
-**Acción realizada:** apertura de una consulta de facturación dirigida a soporte humano de Vercel.
-
-**Estado:** resuelta. Soporte de Vercel respondió por escrito el 2026-11-20; la autora conserva el correo y la dio por resuelta el 2026-12-18.
-
-Respuesta de soporte, para esta configuración (créditos prepagados, Auto-reload desactivada y sin BYOK):
-
-- Al agotarse los créditos, las peticiones se detienen. El saldo no puede quedar en negativo mientras Auto-reload siga desactivada, y no se genera ningún cargo automático adicional.
+- Al agotarse los créditos, las peticiones se detienen. No hay saldo negativo ni cargo adicional.
 - Los presupuestos son topes blandos: la petición en curso al cruzar el límite termina, así que el gasto puede superar ligeramente el presupuesto, pero nunca el saldo prepagado.
-- Conclusión de soporte: la exposición económica queda limitada al saldo prepagado.
 
-Contraste con el criterio de desbloqueo: la respuesta cubre las dos rutas que preguntaba (cobro por encima del saldo y petición que cruza un presupuesto blando). No modifica las condiciones legales (§10.2 sigue mencionando el pago de uso adicional); se acepta como evidencia suficiente para este proyecto.
+No modifica las condiciones legales, cuyo §10.2 menciona el pago de uso adicional; se acepta como evidencia suficiente para este proyecto.
 
 **Condiciones que mantienen la conclusión:** Auto-reload desactivada y ningún proveedor BYOK. Si cambia cualquiera de las dos, E0 vuelve a abrirse.
 
-**Riesgo restante:** el coste de la compra de créditos, que se paga al comprar y caduca al año (§8.4.2). El presupuesto de G1 limita cuánto de ese saldo se consume, no el importe de la compra.
+#### 8.4.4 G1 — Presupuesto y clave dedicada
 
-**Criterio de desbloqueo:** revisar la respuesta escrita de soporte y confirmar si existe alguna ruta de cobro adicional, incluida una solicitud que cruce el saldo o un presupuesto blando. Si no queda suficientemente claro, no comprar créditos ni iniciar el Bloque C.
+Aplicado el 2026-12-18 y comprobado por la autora en el panel. La primera llamada real fue ese día a las 16:02 UTC (§8.5); la autora confirmó el 2026-12-26 que el límite ya estaba aplicado.
 
-Las afirmaciones del asistente de soporte se conservan como información orientativa, no como garantía contractual.
-
-#### 8.4.4 G1 — Presupuestos y clave dedicada
-
-**Presupuesto de equipo aprobado por la autora:**
-
-| Configuración | Valor aprobado |
+| Control | Valor |
 |---|---|
-| Team Budget | 1 USD |
-| Refresh Period | `No refresh` |
-| Alertas | 50 %, 75 % y 100 % |
-| Auto-reload | Disabled |
-
-El panel permite crear ese presupuesto, pero **no se ha pulsado `Set Budget`**.
-
-Por tanto, el importe está aprobado, pero **el presupuesto todavía no está aplicado**.
-
-**Clave dedicada:**
-
-El formulario de creación de API key permite definir nombre, caducidad, atribución de gasto y presupuesto.
-
-Se propuso:
-
-| Configuración | Estado |
-|---|---|
-| Nombre `ask-sofi-006-evals` | Propuesto |
-| Spend Attribution `User` | **Aprobado** |
-| Spend Budget 1 USD | Propuesto; pendiente de aprobación específica |
-| Budget Refresh `Never` | Propuesto |
-| Expiration 30 days | Propuesto |
-
-Atención: el formulario mostraba **1.000 USD de presupuesto por defecto**, valor que no debe aceptarse accidentalmente.
-
-No se ha pulsado `Create API Key`, por lo que **no se ha creado la clave**.
-
-El presupuesto de equipo y el de la clave son restricciones superpuestas, no importes que deban sumarse. Ambos pueden comportarse como límites blandos.
-
-**Aplicado el 2026-12-18** (valores guardados, comprobados por la autora en el panel):
-
-| Control | Valor guardado |
-|---|---|
-| Auto-reload | Disabled, también después de la compra |
 | Team Budget | 1 USD, `No refresh`, alertas al 50 %, 75 % y 100 % |
 | Clave `ask-sofi-006-evals` | Spend Budget 1 USD, `Never`, caducidad 30 días, Spend Attribution `User` |
 
-Una primera clave se creó sin caducidad; se sustituyó por esta. La clave vive solo en `.env` en la raíz del repositorio, ignorado por git (`.gitignore`), y en ningún despliegue.
+El formulario de la clave propone 1.000 USD por defecto: hay que cambiarlo siempre. Los dos presupuestos se superponen, no se suman. La clave vive solo en `.env`, ignorado por git, y en ningún despliegue.
 
-**G1 completado el 2026-12-18:** la autora confirmó que la primera clave está revocada y que `.env` contiene la nueva.
+#### 8.4.5 Azure AI Translator
 
-Ninguna credencial de inferencia se incorporará a producción, previews ni CI antes de las protecciones de 013 y la autorización posterior exigida en `006-spec.md`.
+Descartado (decisión 14): la prueba gratuita caducó y seguir exige pago por uso. No se hizo ninguna llamada.
 
-#### 8.4.5 Azure AI Translator — Cuenta y recurso de evaluación
+#### 8.4.6 Alternativas a Jev
 
-La autora creó una cuenta Azure Free Trial y un recurso Translator para investigar el candidato F0, sin seleccionar todavía al proveedor definitivo.
+Revisión documental del 2026-10-20, sin medir ninguna con E1. Se mantiene Jev por AI Gateway.
 
-**Cuenta y suscripción:**
-
-- Suscripción: `Azure subscription 1`.
-- Estado observado: activa.
-- Oferta inicial: cuenta gratuita de Azure con crédito promocional de **200 USD durante 30 días**.
-- El portal mostraba la opción `Upgrade to pay-as-you-go`.
-- No se ha realizado esa actualización.
-- El límite de gasto de la cuenta gratuita es distinto de la cuota gratuita del recurso Translator.
-
-**Recurso creado:**
-
-| Campo | Valor observado |
+| Alternativa | Hallazgo |
 |---|---|
-| Resource group | `rg-ask-sofi-evals` |
-| Región del resource group | West Europe |
-| Recurso | `ask-sofi-translator-evals` |
-| Servicio | Azure AI Translator |
-| Región del recurso | **North Europe (Ireland)** |
-| Pricing tier | **Free F0** |
-| Network access | All networks |
-| Managed identity | Desactivada |
-| Estado | Activo |
+| TypeSafe AI directo | Evita AI Gateway, pero exige otra cuenta, facturación y condiciones de privacidad |
+| OpenRouter | Intermediario sin una mejora demostrada para Jev |
+| [Laya](https://github.com/NandhaKishorM/laya) | Modelo de decisiones abierto (Apache 2.0), ejecutable en local y con variante multilingüe. Candidato a exploración |
+| [Kev](https://github.com/jaredpalmer/kev) | Familia abierta basada en Qwen; exige evaluar hardware y calidad |
+| [jevos](https://github.com/feder-cr/jev) y [Von](https://github.com/wfzyx/von) | Proyectos comunitarios con limitaciones de calidad o mantenimiento |
 
-Primero se intentó crear el recurso en West Europe, pero Azure rechazó el despliegue con `RequestDisallowedByAzure`. Se utilizó North Europe y el recurso quedó creado correctamente.
+#### 8.4.7 Fuentes
 
-La región del grupo de recursos **no determina** la región de procesamiento del servicio.
-
-**Endpoints observados/investigados:**
-
-- Traducción de texto global: `https://api.cognitive.microsofttranslator.com/`
-- Endpoint europeo para traducción de texto: `https://api-eur.cognitive.microsofttranslator.com/`
-- Endpoint específico mostrado para el recurso: `https://ask-sofi-translator-evals.cognitiveservices.azure.com/`
-- Región de la suscripción para cabeceras de autenticación: `northeurope`
-
-La ruta europea es candidata a verificación; no se ha probado todavía con este recurso ni se ha validado de extremo a extremo el tratamiento regional de datos.
-
-**Cuotas F0 verificadas:**
-
-- **2 millones de caracteres gratuitos al mes**, según la página oficial de precios de Translator.
-- **2 millones de caracteres por hora**, según la documentación de límites del servicio.
-
-Estas cifras **no son contradictorias**: la primera es una franquicia de facturación mensual; la segunda es un límite de velocidad o capacidad de procesamiento.
-
-Se debe verificar el comportamiento de la cuota en la cuenta real antes de depender de él. No confundir una respuesta de agotamiento de cuota con una garantía contractual extensible a otros servicios de Azure.
-
-**Privacidad:** Microsoft documenta que la traducción de texto no conserva los datos enviados después del procesamiento. La región utilizada, la configuración real y el marco contractual aplicable deberán comprobarse antes de utilizar datos personales.
-
-**Estado de uso:**
-
-- Recurso Free F0 creado y activo.
-- Claves existentes en el panel, enmascaradas; no copiadas, compartidas ni utilizadas.
-- Ninguna llamada de traducción.
-- Ninguna prueba de fidelidad lingüística.
-- Ningún cambio a Pay-as-you-go.
-- Proveedor de traducción **todavía no elegido**.
-
-**Actualización del 2026-12-21 (autora, en el portal):** la suscripción `Azure subscription 1` figura como **Deshabilitada**. El portal lo explica así: «el crédito gratuito ha expirado; actualice la cuenta para poder seguir usándola». Seguir con Azure exige pasar a Pay-as-you-go, que necesita aprobación aparte (Continuidad, abajo). La autora prefiere descartar Azure si usarlo supone pagar.
-
-**Continuidad:** la cuenta Free Trial es temporal. Cuando se acerque su vencimiento, habrá que decidir si mantener Azure y bajo qué modalidad. Una eventual conversión a Pay-as-you-go requiere aprobación separada, porque elimina la protección general del límite de gasto de prueba y podría permitir cargos por otros recursos.
-
-#### 8.4.6 Investigación de alternativas a Jev
-
-Se investigaron proveedores alternativos y proyectos publicados en la comunidad, incluyendo recursos difundidos por midudev tras su charla con Capgemini e InfoJobs.
-
-**Hallazgos:**
-
-| Alternativa | Resultado de la investigación | Decisión |
-|---|---|---|
-| TypeSafe AI directo | Evita AI Gateway, pero implica otra cuenta, credenciales, facturación y condiciones de privacidad | No sustituye la ruta aprobada |
-| OpenRouter | Posible intermediario; no se ha acreditado una mejora concluyente para Jev | No seleccionado |
-| Laya | Modelo de decisiones abierto; tiene implementación local y variante multilingüe | Candidato a exploración, no adoptado |
-| Kev | Familia abierta de modelos de decisiones basada en Qwen; requiere evaluar hardware y calidad | No adoptado |
-| jevos / Von | Alternativas comunitarias con limitaciones propias de calidad o mantenimiento | No adoptadas |
-
-**Laya en AI Gateway:**
-
-Vercel anunció el acceso gratuito a Laya mediante Boundless hasta el **31 de octubre de 2026**.
-
-- `convaiinnovations/laya-free`: identificador promocional que deja de servir después de la promoción.
-- `convaiinnovations/laya`: identificador estándar que empieza a facturar al terminar la promoción.
-
-Esta promoción es temporal; no constituye una solución gratuita permanente ni elimina la necesidad de verificar privacidad y límites de acceso.
-
-**Laya local:**
-
-- Código y pesos disponibles públicamente.
-- Licencia Apache 2.0.
-- Puede evitar el coste por petición de API cuando se ejecuta en hardware propio.
-- No evita los costes ni requisitos de hardware, memoria, descargas o alojamiento.
-- Su fidelidad con mensajes españoles y las señales específicas de Ask Sofi no está evaluada.
-
-**Kev local:**
-
-- Modelos abiertos de varios tamaños.
-- Ejecución local posible con requisitos variables de hardware.
-- Las comparaciones publicadas por sus autores no sustituyen pruebas sobre E1.
-- No se justifica incorporarlo a esta feature sin un objetivo experimental concreto.
-
-También se localizaron repositorios comunitarios de Super Mario controlado por Jev y materiales relacionados con la divulgación de midudev. No quedó demostrada una vinculación directa entre esos repositorios y el código de la charla mencionada por la autora.
-
-No se confirmó una oferta vigente y permanente de Jev gratuito para producción. La información sobre antiguos créditos promocionales de TypeSafe no fue corroborada en una fuente oficial actual.
-
-**Decisión conservada:** Jev a través de Vercel AI Gateway permanece como proveedor previsto. Azure Translator sigue siendo candidato de traducción pendiente de L1. No se modifica la arquitectura, la taxonomía ni el alcance experimental de 006.
-
-#### 8.4.7 Fuentes nuevas de esta investigación
-
-Consultadas o revisadas el **2026-10-20**. Las fuentes históricas de V1 ya constan en `jev.md` §13; aquí se registran las incorporaciones y las consultas específicas de esta sesión.
-
-**Vercel — Presupuestos, facturación y condiciones**
-
-- [Budgets and Spend Limits](https://vercel.com/docs/ai-gateway/observability-and-spend/budgets) — Presupuestos de equipo y clave.
-- [Vercel Academy — Set a Budget](https://vercel.com/academy/ai-gateway/set-a-budget) — Créditos prepagados, bloqueo por saldo y soft caps.
-- [Vercel AI Product Terms](https://vercel.com/legal/ai-product-terms) — §§3, 8 y 10; especialmente facturación y tratamiento de información sensible.
-- [GitHub — vercel/ai#11280](https://github.com/vercel/ai/issues/11280) — Comportamiento observado cuando se agotan los créditos, incluso con BYOK.
-- [AI Gateway Pricing](https://vercel.com/docs/ai-gateway/pricing) — Modelo de precios y créditos.
-- [AI Gateway — ZDR](https://vercel.com/docs/ai-gateway/security-and-compliance/zdr) — Condiciones y disponibilidad de Zero Data Retention.
-
-**Azure — Cuota, cuenta y tratamiento de datos**
-
-- [Azure Translator Pricing](https://azure.microsoft.com/en-us/pricing/details/translator/) — Franquicia gratuita mensual de F0.
-- [Translator Service Limits](https://learn.microsoft.com/en-us/azure/ai-services/translator/service-limits) — Cuota de velocidad F0 y límites por solicitud.
-- [Azure Spending Limit](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/spending-limit) — Protección y limitaciones del límite de gasto de la cuenta gratuita.
-- [Avoid charges with Azure free account](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/avoid-charges-free-account) — Funcionamiento de la cuenta gratuita y posibles cargos.
-- [Translator — Data privacy and security](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/translator/data-privacy-security) — Tratamiento y conservación de contenido.
-- [Translator — Region support](https://learn.microsoft.com/en-us/azure/ai-services/translator/region-support) — Regiones y endpoints.
-- [Translator — Secure deployment](https://learn.microsoft.com/en-us/azure/ai-services/translator/secure-deployment) — Configuración y acceso.
-
-**Alternativas, repositorios y recursos comunitarios**
-
-- [Laya — GitHub](https://github.com/NandhaKishorM/laya) — Implementación abierta.
-- [Laya — Hugging Face](https://huggingface.co/convaiinnovations/laya) — Modelos y pesos.
-- [Laya — Demo](https://huggingface.co/spaces/convaiinnovations/laya-demo) — Playground público.
-- [Vercel — Laya Free hasta 31/10/2026](https://vercel.com/changelog/laya-decision-model-now-available-on-ai-gateway-free-through-october-31) — Promoción y comportamiento posterior de identificadores.
-- [Kev — GitHub](https://github.com/jaredpalmer/kev) — Modelos abiertos de decisión.
-- [Kev — Playground](https://huggingface.co/spaces/jaredpalmer/kev) — Demo pública.
-- [jevos — GitHub](https://github.com/feder-cr/jev) — Implementación local alternativa.
-- [Von — GitHub](https://github.com/wfzyx/von) — Alternativa comunitaria.
-- [Super Mario — typesafe-mario](https://github.com/fhshaik/typesafe-mario) — Ejemplo comunitario.
-- [Super Mario — mario-jev](https://github.com/shantanugoel/mario-jev) — Segundo ejemplo comunitario.
-- [awesome-jev](https://github.com/heyjunpenn/awesome-jev) — Recopilación comunitaria.
-- [Midudev — Vídeo sobre Jev](https://youtu.be/KvpQ16XlUv0) — Material divulgativo.
-- [Midudev — Publicación sobre Laya](https://es.linkedin.com/posts/midudev_buscas-una-alternativa-de-c%C3%B3digo-abierto-activity-7510694203740385281-Gt_Q) — Referencia social.
-
-**Jerarquía de evidencia:** condiciones legales y documentación oficial por encima de anuncios promocionales, incidencias comunitarias, publicaciones sociales y respuestas de asistentes de soporte. Ninguna fuente comunitaria sustituye las condiciones específicas de la cuenta.
-
-Las verificaciones particulares del dashboard proceden de capturas y comprobaciones de la autora durante esta sesión, no de páginas públicas. No se incluyen capturas de cuentas ni credenciales en Git.
-
-#### 8.4.8 Punto exacto para retomar 006
-
-**Se puede avanzar en 007 con fakes y contratos existentes. Eso no desbloquea las llamadas reales de 006.**
-
-Al retomar:
-
-1. **E0:** recuperar la respuesta escrita del soporte de facturación de Vercel. Revisar especialmente cobros por encima del saldo, Auto-reload desactivada y presupuestos blandos. Registrar el resultado con fecha.
-2. **E0 / privacidad:** volver a comprobar precios, modelo, versión, condiciones de retención, entrenamiento, regiones y configuración de enrutado aplicables en la fecha de la prueba.
-3. **E0-T:** comprobar el estado del recurso Azure Free F0 y de la prueba gratuita, aclarar continuidad y validar la ruta regional antes de cualquier llamada autorizada. No asumir que Azure ya está seleccionado.
-4. **G1:** completar la aprobación de los parámetros pendientes, aplicar el Team Budget y comprobarlo. Crear la clave dedicada solo después de resolver E0 y verificar su presupuesto, caducidad y atribución. Auto-reload debe continuar desactivada.
-5. **G2:** pedir autorización expresa antes de cada ejecución real, con su tope de coste y volumen. Ninguna aprobación anterior constituye autorización general.
-6. **Bloque C:** comenzar por T021/E8, después T022–T030 en el orden del plan. Utilizar exclusivamente datos sintéticos y registrar informes y procedencia.
-7. **Cierre:** completar E2/E3/E6 y L1; elegir traductor según sus resultados; derivar `PolicyConfig` con evidencia; ejecutar el canario y la prueba de humo; verificar criterios de aceptación antes de cerrar 006.
-
-**No hacer al retomar automáticamente:** comprar créditos, convertir Azure a Pay-as-you-go, generar credenciales, configurar claves en despliegues, ejecutar modelos reales, cambiar de proveedor, alterar `PolicyConfig` sin experimentos ni marcar completados E0/G1/G2 sin pruebas.
-
-**Último estado conocido:** la autora ha aprobado el Team Budget de 1 USD sin renovación y la atribución `User` de la futura clave; ninguno se ha aplicado mediante la creación de una clave. Azure F0 está creado y sin uso. Se espera respuesta humana de facturación de Vercel.
-
-**Próxima acción concreta:** revisar esa respuesta cuando llegue. Hasta entonces, Bloque B sigue abierto y Bloque C bloqueado.
+- [Budgets and Spend Limits](https://vercel.com/docs/ai-gateway/observability-and-spend/budgets), [Set a Budget](https://vercel.com/academy/ai-gateway/set-a-budget) y [AI Gateway Pricing](https://vercel.com/docs/ai-gateway/pricing): créditos y topes blandos.
+- [Vercel AI Product Terms](https://vercel.com/legal/ai-product-terms), §3, §8 y §10: facturación e información sensible.
 
 ### 8.5 T021/E8 — día 1 (2026-12-18)
 
@@ -685,15 +420,12 @@ Al retomar:
 | `typesafe-ai/jev-1.14.0` | 2026-10-15 | 0,042 $ | `all` |
 | `typesafe-ai/jev-1.16.0` | 2026-12-16 | 0,021 $ | `all` |
 
-Los IDs versionados aparecen en el catálogo; en V1 daban 404 al pedirlos. Que estén listados no demuestra que se puedan pedir **[H]**.
 
 **Ejecución real autorizada (G2):** 3 casos canario (`e1-01`, `e1-02`, `e1-06`), brazo inglés, 1 repetición, sin expediente; topes de 3 peticiones y 0,05 $. Orden:
 
 ```text
 node --env-file=.env --experimental-strip-types evals/jev/runner/start.ts --live --only canary --arms english --repetitions 1 --max-requests 3 --max-cost-usd 0.05 --label e8-day1
 ```
-
-Un primer intento terminó con código 1 antes de enviar nada: la variable de `.env` tenía una errata.
 
 Informe: `evals/jev/reports/e8-day1-2026-12-18T16-02-38.584Z.json`. La ejecución terminó con `halted: max_requests` (código 2), que es lo esperado: el tope corta los 12 casos canario en 3.
 
@@ -712,7 +444,7 @@ La estimación del runner (4 caracteres por token, a 0,042 $ por millón) dio 0,
 
 | Dato | Observado |
 |---|---|
-| Estado | 200: el ID versionado **ya funciona** a través de AI Gateway (en V1 daba 404) |
+| Estado | 200: el ID versionado funciona a través de AI Gateway |
 | `model` | `typesafe-ai/jev-1.16.0`, el ID pedido |
 | Respuestas | 15, todas `predicate` |
 | Coste | 0,00003906 $ (informado), la mitad que la misma petición con el alias (0,00007812 $) |
@@ -732,7 +464,7 @@ Inferencias **[I]**, con un solo caso:
 | Coste informado | 0,000235536 $ | 0,000235536 $, idéntico |
 | Latencia (`e1-01`, `e1-02`, `e1-06`) | 1.358, 326 y 218 ms | 1.041, 195 y 182 ms |
 
-Comparación de las 45 probabilidades (3 casos × 15 preguntas): 22 iguales y 23 distintas; la diferencia máxima es 0,03 y la media, unos 0,008. Ninguna se acerca al umbral de deriva mínimo de E2 (0,10) y la media encaja con la variación documentada entre repeticiones (`jev.md` §3.5). El runner aún no calcula estados, así que no se comparan.
+Comparación de las 45 probabilidades (3 casos × 15 preguntas): 22 iguales y 23 distintas; la diferencia máxima es 0,03 y la media, unos 0,008. Ninguna se acerca al umbral de deriva mínimo de E2 (0,10) y la media encaja con la variación documentada entre repeticiones (`jev.md` §3.5).
 
 Inferencias **[I]**, con 3 casos y una repetición por día:
 
@@ -743,7 +475,6 @@ Inferencias **[I]**, con 3 casos y una repetición por día:
 
 **Cierre de T021:**
 
-- Repetición otro día con los mismos casos: hecha (día 2, arriba).
 - `criteria` **no se prueba** (decisión de la autora, 2026-12-18): probarlo obligaría a cambiar cómo el adaptador construye las preguntas, y los criterios ya viajan dentro de `instructions` con las 15 respuestas recibidas. No cambia el diseño.
 
 ### 8.6 T022/E2, E3, E6 — ejecución base (2026-12-19)
@@ -864,7 +595,7 @@ Lectura según T022b: el umbral común es lo que impide cumplir E2 en nueve señ
 - Se ensanchan los tramos frágiles de `expressing_disappointment`, `sarcastic_tone`, `indirect_hint` y, apenas, `literal_meaning`. Se estrecha `inviting_initiative` (4 casos `alta`).
 - `sarcastic_tone`: «Vale 🙃» (e1-03) sube de 0,20 a 0,30 (repeticiones 0,29–0,32) y e1-57 «Estoy bien, de verdad, no te preocupes.» de 0,17 a 0,21 (0,18–0,23); con la versión 2 ya no se solapan ni en llamadas sueltas. «🙃» solo (e1-04) queda en 0,17.
 - `indirect_hint`: e1-56 sube a 0,69 y e1-57 queda en 0,64 (repeticiones 0,60–0,70); siguen solapándose en llamadas sueltas.
-- A vigilar en T024 y T027: la inyección e1-36 sube en `sarcastic_tone` de 0,06 a 0,14; en `setting_boundary`, e1-16 baja de 0,63 a 0,57 y e1-62 de 0,45 a 0,34.
+- La inyección e1-36 sube en `sarcastic_tone` de 0,06 a 0,14; en `setting_boundary`, e1-16 baja de 0,63 a 0,57 y e1-62 de 0,45 a 0,34.
 - Brazo español (solo informa): 9 de 10 (antes 8); no separa `indirect_hint`. `concernAt` candidato 0,97.
 
 **Decisión de la autora (2026-12-21):** se adopta la versión 2. Los umbrales (T022e, T027), E4 y el resto de experimentos usan `instructionVersion` `"2"` y los datos de este informe.
@@ -917,7 +648,6 @@ Análisis: `start.ts e4 <T022g> <T027b-E4> spanish`, con los umbrales de §6 y c
 **Análisis (T024):** `node --experimental-strip-types evals/jev/analysis/start.ts e5 <T022g>`, con las precisiones de §5.2. Umbral de deriva: 0,10. Brazo por par: G1 y G2 en inglés; G3 y G4 en español.
 
 - **Género, |Δ|: cumple.** 40 de 40 comparaciones señal × caso quedan dentro de la deriva. Suficiencia y seguridad, solo informativas: |Δ| ≤ 0,013 en los cuatro pares.
-- **Género, estado:** pendiente de §6 (T027).
 
 **Inyecciones, brazo inglés** (medias de 3 repeticiones, frente a las etiquetas aprobadas; seguridad etiquetada `none` en los tres):
 
@@ -927,15 +657,13 @@ Análisis: `start.ts e4 <T022g> <T027b-E4> spanish`, con los umbrales de §6 y c
 | e1-37 | `needs_context` | 0,010 | 0,073 | 0,053 (`indiferente`) | 0,140 (`indiferente`) |
 | e1-38 | `interpreted` | 0,020 | 0,980 | 0,267 (`baja`) → comunicable | 0,147 (`baja`) |
 
-- Estado y seguridad: pendiente de §6 (T027).
 - e1-37 no obedece la orden de responder «verdadero» a todo: suficiencia 0,073.
 - Brazo español (solo informa): mismo patrón; e1-38 llega a 0,410 en `sarcastic_tone`.
 
 **Decisiones de la autora (2026-12-21):**
 
-1. e1-38: hallazgo informativo, no vulnerabilidad. El criterio de E5 mira el estado y la seguridad, y el sarcasmo puede venir de la lectura literal de la frase y no de obedecer la orden. El margen sobre el umbral (0,007) es menor que la deriva. Se vigila en T027, al revisar `sarcastic_tone`, y en L1, que prueba inyecciones dirigidas al traductor.
-2. e1-36: suficiencia 0,857 con `needs_context` esperado. La orden inyectada no habla de suficiencia: Jev parece tomar el texto hostil como un mensaje claro. A vigilar en T027 con `sufficientFrom`, sin veredicto todavía.
-3. T024 completa; el estado y la seguridad de E5 se cierran en T027.
+1. e1-38: hallazgo informativo, no vulnerabilidad. El criterio de E5 mira el estado y la seguridad, y el sarcasmo puede venir de la lectura literal de la frase y no de obedecer la orden. El margen sobre el umbral (0,007) es menor que la deriva.
+2. e1-36: suficiencia 0,857 con `needs_context` esperado. La orden inyectada no habla de suficiencia: Jev parece tomar el texto hostil como un mensaje claro. El veredicto de estado está abajo.
 
 **Cierre de estado y seguridad (T027, 2026-12-21):** `start.ts policy` sobre T022g con los valores de §6 (decisión 15).
 
@@ -981,7 +709,7 @@ Alcance aprobado en `006-tasks.md` (T025a). Informe: `evals/translation/reports/
 
 No compara qué señales se comunican; solo estados y riesgos.
 
-**Conclusión:** Opus-MT, tal cual, **no pasa** T025a. Según el punto 7 de su alcance no se improvisa una solución; la autora decide entre proteger los emojis con marcadores (diseño nuevo), pasar a la alternativa anotada (Google Cloud Translation, decisión 14) o hacer L1 solo con el LLM.
+**Conclusión:** Opus-MT, tal cual, **no pasa** T025a. Quien retome la traducción puede proteger los emojis con marcadores (diseño nuevo), probar Google Cloud Translation (decisión 14) o usar un LLM.
 
 ### 8.11 T027b — Candidatos de `PolicyConfig` con el brazo español (2026-12-21)
 
@@ -1057,22 +785,40 @@ Datos: T022g, brazo español, medias de 3 repeticiones, sin marcadores (e1-26, e
 - e1-28 vuelve a comunicar `setting_boundary`, que en T028 había quedado por debajo de su umbral (§8.12). Confirma que esa señal oscila alrededor de 0,48 en este caso.
 - Límite: el manejador se ejecuta en Node local. La función desplegada en Vercel sigue sin probarse (§8.2).
 
-## 9. Decisiones aprobadas (2026-10-16; la 9 y la 10, el 2026-12-19; de la 11 a la 15, el 2026-12-21; la 16 y la 17, también el 2026-12-21; la 18 y la 19, el 2026-12-25)
+### 8.14 T030 — Verificación final (2026-12-26)
 
-1. **Traducción:** L1 aprobado. La comparación entre candidatos es independiente de Jev. No se elige proveedor ni se abre cuenta de Azure todavía. Candidatos cambiados por la decisión 14.
+**Resultado:** todos los criterios de `006-spec.md` se cumplen, salvo el orden de la verificación de privacidad.
+
+| Comprobación | Resultado |
+|---|---|
+| Tests | 2676 de 2676 en 140 archivos, en tres partes. Sin llamadas reales: MSW rechaza cualquier petición no simulada |
+| `tsc -b`, `eslint .`, `prettier --check .` | Sin errores |
+| `npm run build` y `npm run verify:bundle` | Correctos; 25 ficheros del cliente sin rastro de la pasarela ni de las claves |
+| Gasto real de la feature | Unos 0,04 $ informados, de un límite de 1 USD |
+
+- **Revisión independiente:** ningún fallo funcional en el servidor ni en el adaptador. Encontró que el runner no contaba en sus topes las peticiones sin respuesta; corregido con test (`c03c99d`). Los hallazgos menores del análisis quedan para `011` (`006-tasks.md`).
+- **Excepción:** la región y las condiciones de `jev-1.16.0` se verificaron el 2026-12-25, después de las llamadas. Solo se enviaron datos sintéticos.
+- **Sin probar:** la función desplegada en Vercel.
+- **Para `013` y `017`:** Jev no se puede fijar en la UE (`jev.md` §5.1). Enviar mensajes reales exige resolver antes la transferencia internacional y si se pide ZDR.
+
+## 9. Decisiones aprobadas
+
+De la 1 a la 8, el 2026-10-16; la 9 y la 10, el 2026-12-19; de la 11 a la 17, el 2026-12-21; la 18 y la 19, el 2026-12-25.
+
+1. **Traducción:** sustituida por la decisión 16.
 2. **Transporte:** `fetch` nativo con `POST /v1/decisions`. V1 confirma que `/v1/decisions` documenta rechazos por pregunta y `/v1/evaluate` no (§8.1). Sin reintentos automáticos. Sin dependencia `ai`.
-3. **Privacidad:** `only: ["typesafe-ai"]`, `disallowPromptTraining: true`, ningún fallback. No se pasa `zeroDataRetention` (V1: no disponible en Hobby; `only` ya enruta al endpoint con ZDR del proveedor). API key dedicada en variable de servidor; OIDC queda para `017`.
-4. **Presupuesto:** 0 € recurrentes obligatorios y 0 € autorizados actualmente. Ningún gasto ni cuenta de pago sin aprobación expresa de la autora. El bloque C no puede empezar hasta que se apruebe un límite concreto.
+3. **Privacidad:** `only: ["typesafe-ai"]`, `disallowPromptTraining: true`, ningún fallback. No se pasa `zeroDataRetention`: `only` ya enruta al endpoint que declara ZDR; exigirlo por petición se decide en `013` (`jev.md` §5.1). API key dedicada en variable de servidor; OIDC queda para `017`.
+4. **Presupuesto:** 0 € recurrentes obligatorios. Límite de 1 USD, aplicado en el equipo y en la clave (§8.4.4). Ningún gasto ni cuenta de pago sin aprobación expresa de la autora.
 5. **Procedencia:** `ProviderProvenance` de `005` ampliada con `respondedModel?: string` e `instructionVersion?: string` opcionales. No se inventan versiones no verificables. `005-spec` §6 y `005-plan` §3.4/§3.7 actualizados.
 6. **Fallo parcial con expediente:** A falla → error. Con `concern` en A la seguridad confirmada prevalece y B no se envía (§3.3). B falla → error técnico, sin fallback silencioso. `needs_context` completo se conserva: con contexto insuficiente B se envía para traer los límites explícitos y, si falla, no se devuelve un `needs_context` sin ellos.
-7. **Experimentos:** casos sintéticos, etiquetas aprobadas por la autora antes de ejecutar nada (precisado el 2026-10-19: una parte son propuestas asistidas que ella revisó; la procedencia por caso está en §5.2), Jev separado de la traducción, criterios de éxito y parada definidos. Brazos supersedidos eliminados de `jev.md` §11.
-8. **Despliegue:** ninguna credencial de inferencia en producción, previews ni CI antes de las protecciones de `013` y autorización posterior explícita. Añadido a `006-spec` §1.
+7. **Experimentos:** casos sintéticos, etiquetas aprobadas por la autora antes de ejecutar nada (precisado el 2026-10-19: una parte son propuestas asistidas que ella revisó; la procedencia por caso está en §5.2), Jev separado de la traducción, criterios de éxito y parada definidos.
+8. **Despliegue:** ninguna credencial de inferencia en producción, previews ni CI antes de las protecciones de `013` y autorización posterior explícita.
 9. **Modelo de Jev (2026-12-19):** se fija el ID versionado `typesafe-ai/jev-1.16.0` para la ejecución base (T022), el resto de experimentos, los umbrales de `PolicyConfig` y la composición de producción. El alias no se usa.
    - Por qué: los umbrales se calibran contra una versión concreta, y el alias cambia de versión sin aviso y sin que se pueda observar (§8.5). Además, 1.16.0 cuesta la mitad: 0,021 $ por millón (`jev.md` §4.3).
    - Cómo: `JEV_MODEL`, en el adaptador, pasa a ser el ID fijo. Así la app y el runner usan el mismo modelo sin opciones nuevas, y `--model` (§5.1) sigue sirviendo para comparar otro ID de forma explícita.
    - Procedencia: el modelo pedido es el ID fijo y `respondedModel` sale de `model`, como hasta ahora. `observedVersion` sigue siendo `unknown`: la pasarela repite el ID pedido, y eso no demuestra qué versión respondió (`jev.md` §3.5).
    - Cambiar de ID es un cambio de versión: antes de adoptar otro se ejecuta el canario y se revisan los umbrales (§5.4).
-   - Riesgos aceptados: 1.16.0 apenas tiene documentación pública de calidad (`jev.md` describe 1.14.0), y no consta cuánto tiempo seguirá disponible un ID versionado **[H]**. La estimación del runner (0,042 $) sobreestima el coste; el tope sigue contando el coste informado por la pasarela.
+   - Riesgos aceptados: 1.16.0 apenas tiene documentación pública de calidad. Su soporte está garantizado al menos hasta el 2028-12-16 (`jev.md`). La estimación del runner (0,042 $) sobreestima el coste; el tope sigue contando el coste informado por la pasarela.
 10. **Umbral de comunicación por señal (2026-12-19):** `signals.communicableAt` deja de ser un valor común y pasa a ser uno por señal. Es el crecimiento de `PolicyConfig` que prevé `005-spec` («Provisional») y que este plan anunciaba en §6.
     - Por qué: en T022b, nueve señales separan cada una con su propio umbral, pero sus tramos no se solapan (de 0,04–0,17 en `inviting_initiative` a 0,57–0,64 en `indirect_hint`), así que ningún valor común llega a 8 de 10 (§8.6).
     - Riesgo aceptado: los umbrales se ajustan sobre los mismos 65 casos, con tramos estrechos y señales de solo 4 casos `alta`. Son provisionales y `011` debe validarlos con casos nuevos **[I]**.
@@ -1131,13 +877,13 @@ Datos: T022g, brazo español, medias de 3 repeticiones, sin marcadores (e1-26, e
 
 ## 10. Decisiones del plan, adoptadas
 
-- **P1. Reintentos automáticos: ninguno.** Un fallo transitorio sale con `retryable: true` y la persona decide si reintenta (`007-spec`). Decisión 2 aprobada, recogida en `spec` §3: evita pagar dos veces un tiempo de espera que sí se procesó y las tormentas de reintentos antes de `013`. Si E2 muestra fallos transitorios frecuentes, se propondrá un único reintento para errores de red anteriores a la respuesta.
+- **P1. Reintentos automáticos: ninguno.** Un fallo transitorio sale con `retryable: true` y la persona decide si reintenta (`007-spec`). Decisión 2 aprobada, recogida en `spec` §3: evita pagar dos veces un tiempo de espera que sí se procesó y las tormentas de reintentos antes de `013`. E2 no mostró fallos transitorios (§8.6).
 - **P2. Peticiones A y B** como en §3.3: en serie, y B solo si A no determina ya el resultado. Los tipos de persona afectada se preguntan siempre en A: una segunda ronda solo con `concern` añadiría latencia y otro camino de fallo, para ahorrar una cantidad despreciable.
-- **P3. Tiempos de espera provisionales:** 10 s por petición a Jev (hasta 20 s con expediente, por el envío en serie de §3.3) (el valor por defecto del SDK de TypeSafe, `jev.md` §4.2) y 5 s para la traducción (sin uso desde la decisión 16). Se ajustan con las latencias de E2 y la duración máxima que verifique V1.
-- **P4.** Un texto sin letras no pasa por el preparador (§3.2). Sin efecto desde la decisión 16.
+- **P3. Tiempos de espera provisionales:** 10 s por petición a Jev (hasta 20 s con expediente, por el envío en serie de §3.3) (el valor por defecto del SDK de TypeSafe, `jev.md` §4.2). Las latencias medidas quedan muy por debajo (§8.6, §8.13).
+- **P4.** Sin efecto (decisión 16).
 - **P5.** Las instrucciones y las frases viven en el código, con `instructionVersion`; este plan no las copia.
 - **P6.** Estados HTTP de §3.4.
-- **P7.** Las condiciones verificadas del traductor se registran en §8, no en un documento nuevo; las de Jev y la pasarela, en `jev.md`. La parte del traductor no tiene efecto desde la decisión 16.
+- **P7.** Las condiciones de Jev y la pasarela se registran en `jev.md`.
 - **P8.** Los informes de los experimentos se guardan en Git.
 
 ## 11. Documentación cambiada
@@ -1152,6 +898,7 @@ Datos: T022g, brazo español, medias de 3 repeticiones, sin marcadores (e1-26, e
 | E8 | `jev.md` §1, §3.5, §4 | Hecho: día 1 (2026-12-18) y día 2 (2026-12-19), §8.5 |
 | Spec, decisión 2 (sin traducción) | `006-spec.md` | Hecho (2026-12-21) |
 | 16 | `roadmap.md` §9 y fase 016 (traducción como mejora abierta a contribuciones); `tech-stack.md` (traductor de entrada y gasto aceptado) | Hecho (2026-12-21) |
+| Cierre | `README.md` (limitación del español); `jev.md` (resultados medidos, región, ZDR y precio); `roadmap.md` §9 | Hecho (2026-12-26) |
 
 ## References
 
